@@ -94,6 +94,21 @@ final class SelfTest {
         check("mini is exactly 145x44", abs(p.frame.width - 145) < 0.5 && abs(p.frame.height - 44) < 0.5, "\(p.frame.size)")
         await wait(0.5)
         check("mini keeps its size (no hover expansion)", abs(p.frame.width - 145) < 0.5 && abs(p.frame.height - 44) < 0.5)
+
+        // Liquid Glass (macOS 26+): switching on moves the content into the glass view, switching off restores the blur.
+        if LiquidGlass.isAvailable {
+            s.settings.appearance.liquidGlass = true
+            await wait(0.5)
+            check("Liquid Glass can be switched on", c.window.isGlassActive && c.window.container.subviews.contains { String(describing: type(of: $0)) == "NSGlassEffectView" })
+            s.settings.appearance.size = .full; await wait(0.6)
+            check("widget resizes with Liquid Glass on", abs(p.frame.width - 320) < 0.5 && abs(p.frame.height - 380) < 0.5, "\(p.frame.size)")
+            s.settings.appearance.size = .mini; await wait(0.6)
+            s.settings.appearance.liquidGlass = false
+            await wait(0.5)
+            check("switching Liquid Glass off restores the classic blur", !c.window.isGlassActive && c.window.container.subviews.contains { $0 is NSHostingView<AnyView> || String(describing: type(of: $0)).contains("NSHostingView") })
+            s.settings.appearance.liquidGlass = true; await wait(0.4); s.settings.appearance.liquidGlass = false; await wait(0.3)
+            check("toggling Liquid Glass repeatedly keeps the content", c.window.container.subviews.contains { String(describing: type(of: $0)).contains("NSHostingView") })
+        } else { skip("Liquid Glass", "needs macOS 26") }
         s.settings.appearance.size = .compact
         _ = await waitUntil(2) { abs(p.frame.width - 240) < 0.5 }
 

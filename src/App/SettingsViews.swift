@@ -210,6 +210,12 @@ struct AppearanceSettingsView: View {
                     store.settings.appearance.longBreakColor = AppearanceSettings.defaultLongBreakColor
                 }
             }
+            if LiquidGlass.isAvailable {
+                Section(L("appearance.glass.section")) {
+                    Toggle(L("appearance.glass"), isOn: $store.settings.appearance.liquidGlass)
+                    Text(L("appearance.glass.hint")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Section(L("appearance.opacity")) {
                 HStack {
                     Slider(value: $store.settings.appearance.opacity, in: 0.2...1)

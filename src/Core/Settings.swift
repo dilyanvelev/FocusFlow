@@ -117,6 +117,8 @@ public struct AppearanceSettings: Codable, Equatable, Sendable {
     public var longBreakColor = "#60A5FA"
     public var size = WidgetSize.compact
     public var showTimeInMenuBar = true
+    /// Apple's "Liquid Glass" material for the widget (macOS 26 and later; ignored on older systems).
+    public var liquidGlass = false
     public static let defaultFocusColor = "#FF6B6B"
     public static let defaultShortBreakColor = "#4ADE80"
     public static let defaultLongBreakColor = "#60A5FA"
@@ -128,8 +130,9 @@ public struct AppearanceSettings: Codable, Equatable, Sendable {
         shortBreakColor = c.value(.shortBreakColor, Self.defaultShortBreakColor)
         longBreakColor = c.value(.longBreakColor, Self.defaultLongBreakColor)
         size = c.value(.size, .compact); showTimeInMenuBar = c.value(.showTimeInMenuBar, true)
+        liquidGlass = c.value(.liquidGlass, false)
     }
-    enum K: String, CodingKey { case theme, opacity, focusColor, shortBreakColor, longBreakColor, size, showTimeInMenuBar }
+    enum K: String, CodingKey { case theme, opacity, focusColor, shortBreakColor, longBreakColor, size, showTimeInMenuBar, liquidGlass }
     public func colorHex(for mode: SessionMode) -> String {
         switch mode {
         case .focus: return focusColor

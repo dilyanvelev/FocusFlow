@@ -11,7 +11,8 @@ struct WidgetRootView: View {
 
     var body: some View {
         ZStack {
-            palette.background.opacity(scheme == .dark ? 0.62 : 0.55)
+            // With Liquid Glass the material itself is the background; only a faint tint keeps the text legible.
+            palette.background.opacity(store.settings.appearance.liquidGlass && LiquidGlass.isAvailable ? 0.10 : (scheme == .dark ? 0.62 : 0.55))
             Group {
                 switch size {
                 case .mini: MiniView().transition(.opacity)
@@ -47,22 +48,18 @@ struct MiniView: View {
     var body: some View {
         let s = vm.snapshot
         let accent = store.settings.appearance.color(for: s.mode)
-        ZStack(alignment: .bottom) {
-            HStack(spacing: 6) {
-                Circle().fill(accent).frame(width: 8, height: 8)
-                    .help(s.mode.title)
-                Text(Fmt.clock(s.remainingSeconds))
-                    .font(.system(size: 17, weight: .semibold)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                    .warnPulse(s.warning)
-                Spacer(minLength: 0)
-                IconButton(symbol: "arrow.up.left.and.arrow.down.right", help: L("action.expand"), size: 22, fontSize: 10) { actions.setSize(.compact) }
-                PlayButton(running: s.isRunning, accent: accent, size: 26) { vm.startPause() }
-            }
-            .padding(.horizontal, 9)
-            LinearProgress(progress: s.progress, accent: accent, height: 2, animated: s.isRunning)
-                .padding(.horizontal, 18).padding(.bottom, 3)
+        HStack(spacing: 6) {
+            Circle().fill(accent).frame(width: 8, height: 8)
+                .help(s.mode.title)
+            Text(Fmt.clock(s.remainingSeconds))
+                .font(.system(size: 17, weight: .semibold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .warnPulse(s.warning)
+            Spacer(minLength: 0)
+            IconButton(symbol: "arrow.up.left.and.arrow.down.right", help: L("action.expand"), size: 22, fontSize: 10) { actions.setSize(.compact) }
+            PlayButton(running: s.isRunning, accent: accent, size: 26) { vm.startPause() }
         }
+        .padding(.horizontal, 9)
     }
 }
 

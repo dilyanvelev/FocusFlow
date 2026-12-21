@@ -9,9 +9,17 @@ final class FloatingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Frosted-glass background; dragging it moves the (never key) panel.
-final class WidgetContainerView: NSVisualEffectView {
+/// Holds the widget's background material and content; dragging it moves the (never key) panel.
+final class WidgetContainerView: NSView {
     override var mouseDownCanMoveWindow: Bool { true }
+}
+final class BlurBackgroundView: NSVisualEffectView {
+    override var mouseDownCanMoveWindow: Bool { true }
+}
+
+enum LiquidGlass {
+    /// Apple's Liquid Glass material exists from macOS 26.
+    static var isAvailable: Bool { if #available(macOS 26.0, *) { return true } else { return false } }
 }
 
 @MainActor
@@ -21,6 +29,11 @@ final class WindowService: NSObject {
 
     let panel: FloatingPanel
     let container = WidgetContainerView()
+    private let blur = BlurBackgroundView()
+    private var glassView: NSView?                    // NSGlassEffectView, created on first use (macOS 26+)
+    private let host: NSView
+    /// True while the Liquid Glass material is what is actually shown.
+    private(set) var isGlassActive = false
     private let store: SettingsStore
     private let vm: TimerViewModel
     private var cancellables = Set<AnyCancellable>()
@@ -30,6 +43,9 @@ final class WindowService: NSObject {
 
     init<Root: View>(store: SettingsStore, vm: TimerViewModel, root: Root, menu: NSMenu) {
         self.store = store; self.vm = vm
+        let hosting = NSHostingView(rootView: root)
+        hosting.sizingOptions = []
+        host = hosting
         currentSize = store.settings.appearance.size
         let pts = currentSize.points
         panel = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: pts.width, height: pts.height),
@@ -48,20 +64,22 @@ final class WindowService: NSObject {
         panel.title = "FocusFlow"
         panel.setAccessibilityLabel("FocusFlow")
 
-        container.material = .popover
-        container.blendingMode = .behindWindow
-        container.state = .active
+        blur.material = .popover
+        blur.blendingMode = .behindWindow
+        blur.state = .active
+        blur.frame = container.bounds
+        blur.autoresizingMask = [.width, .height]
         container.wantsLayer = true
         container.layer?.masksToBounds = true
         container.menu = menu
+        container.addSubview(blur)
 
-        let host = NSHostingView(rootView: root)
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
         host.menu = menu
-        host.sizingOptions = []
         container.addSubview(host)
         panel.contentView = container
+        applyGlass(store.settings.appearance.liquidGlass)
         updateCorner()
 
         placeInitially()
@@ -71,6 +89,7 @@ final class WindowService: NSObject {
         store.$settings.map(\.window).removeDuplicates().sink { [weak self] w in self?.apply(window: w) }.store(in: &cancellables)
         store.$settings.map(\.appearance).removeDuplicates().sink { [weak self] a in
             self?.panel.alphaValue = CGFloat(a.opacity)
+            self?.applyGlass(a.liquidGlass)
             self?.setSize(a.size, animated: true)
         }.store(in: &cancellables)
         NotificationCenter.default.addObserver(self, selector: #selector(windowMoved), name: NSWindow.didMoveNotification, object: panel)
@@ -95,10 +114,46 @@ final class WindowService: NSObject {
     func hide() { panel.orderOut(nil) }
     func toggleVisibility() { isVisible ? hide() : show() }
 
+    private var cornerRadius: CGFloat { currentSize == .mini ? 22 : currentSize == .compact ? 22 : 30 }
+
     private func updateCorner() {
-        let r: CGFloat = currentSize == .mini ? 22 : currentSize == .compact ? 22 : 30
+        let r = cornerRadius
         container.layer?.cornerRadius = r
         container.layer?.cornerCurve = .continuous
+        if #available(macOS 26.0, *), let g = glassView as? NSGlassEffectView { g.cornerRadius = r }
+        panel.invalidateShadow()
+    }
+
+    /// Switches between the classic frosted blur and Apple's Liquid Glass (macOS 26+). The widget content is
+    /// moved into the glass view so the material adapts to it as Apple intends; on older systems nothing changes.
+    private func applyGlass(_ wanted: Bool) {
+        let on = wanted && LiquidGlass.isAvailable
+        guard on != isGlassActive || (!on && host.superview == nil) else { return }
+        isGlassActive = on
+        if #available(macOS 26.0, *) {
+            if on {
+                let g = (glassView as? NSGlassEffectView) ?? NSGlassEffectView()
+                if glassView == nil {
+                    g.frame = container.bounds
+                    g.autoresizingMask = [.width, .height]
+                    g.style = .regular
+                    glassView = g
+                    container.addSubview(g, positioned: .above, relativeTo: blur)
+                }
+                g.isHidden = false
+                host.removeFromSuperview()
+                g.contentView = host
+                blur.isHidden = true
+            } else if let g = glassView as? NSGlassEffectView {
+                g.contentView = nil
+                g.isHidden = true
+                blur.isHidden = false
+                host.frame = container.bounds
+                host.autoresizingMask = [.width, .height]
+                container.addSubview(host)
+            }
+        }
+        updateCorner()
         panel.invalidateShadow()
     }
 
