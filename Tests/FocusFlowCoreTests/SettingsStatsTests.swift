@@ -181,6 +181,14 @@ import Foundation
         #expect(s.recentTasks.count == 8 && s.recentTasks[0] == "T19")
     }
 
+    @Test func glassDensityIsClampedAndDefaultsForOldSettings() throws {
+        #expect(AppSettings().appearance.glassDensity == 0.15 && !AppSettings().appearance.liquidGlass)
+        let hi = try JSONDecoder().decode(AppearanceSettings.self, from: Data(#"{"glassDensity": 7, "liquidGlass": true}"#.utf8))
+        let lo = try JSONDecoder().decode(AppearanceSettings.self, from: Data(#"{"glassDensity": -2}"#.utf8))
+        let old = try JSONDecoder().decode(AppearanceSettings.self, from: Data(#"{"opacity": 0.8}"#.utf8))
+        #expect(hi.glassDensity == 1 && hi.liquidGlass && lo.glassDensity == 0 && old.glassDensity == 0.15 && !old.liquidGlass)
+    }
+
     @Test func forgettingTasks() {
         var s = AppSettings()
         for t in ["A", "B", "C"] { s.remember(task: t) }

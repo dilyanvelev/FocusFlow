@@ -11,8 +11,8 @@ struct WidgetRootView: View {
 
     var body: some View {
         ZStack {
-            // With Liquid Glass the material itself is the background; only a faint tint keeps the text legible.
-            palette.background.opacity(store.settings.appearance.liquidGlass && LiquidGlass.isAvailable ? 0.10 : (scheme == .dark ? 0.62 : 0.55))
+            // With Liquid Glass the material itself is the background; the density setting adds a tint over it (0 = clear glass).
+            palette.background.opacity(store.settings.appearance.liquidGlass && LiquidGlass.isAvailable ? store.settings.appearance.glassDensity * 0.65 : (scheme == .dark ? 0.62 : 0.55))
             Group {
                 switch size {
                 case .mini: MiniView().transition(.opacity)

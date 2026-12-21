@@ -213,6 +213,15 @@ struct AppearanceSettingsView: View {
             if LiquidGlass.isAvailable {
                 Section(L("appearance.glass.section")) {
                     Toggle(L("appearance.glass"), isOn: $store.settings.appearance.liquidGlass)
+                    if store.settings.appearance.liquidGlass {
+                        HStack {
+                            Text(L("appearance.glass.clear")).font(.caption).foregroundStyle(.secondary)
+                            Slider(value: $store.settings.appearance.glassDensity, in: 0...1)
+                            Text(L("appearance.glass.dense")).font(.caption).foregroundStyle(.secondary)
+                            Text("\(Int((store.settings.appearance.glassDensity * 100).rounded()))%").monospacedDigit().frame(width: 44, alignment: .trailing)
+                        }
+                        .accessibilityLabel(L("appearance.glass.density"))
+                    }
                     Text(L("appearance.glass.hint")).font(.caption).foregroundStyle(.secondary)
                 }
             }

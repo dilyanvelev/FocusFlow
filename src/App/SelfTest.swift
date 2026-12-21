@@ -100,6 +100,8 @@ final class SelfTest {
             s.settings.appearance.liquidGlass = true
             await wait(0.5)
             check("Liquid Glass can be switched on", c.window.isGlassActive && c.window.container.subviews.contains { String(describing: type(of: $0)) == "NSGlassEffectView" })
+            s.settings.appearance.glassDensity = 0.9; await wait(0.3); s.settings.appearance.glassDensity = 0.15; await wait(0.2)
+            check("glass density can be changed while on", c.window.isGlassActive && p.isVisible)
             s.settings.appearance.size = .full; await wait(0.6)
             check("widget resizes with Liquid Glass on", abs(p.frame.width - 320) < 0.5 && abs(p.frame.height - 380) < 0.5, "\(p.frame.size)")
             s.settings.appearance.size = .mini; await wait(0.6)
