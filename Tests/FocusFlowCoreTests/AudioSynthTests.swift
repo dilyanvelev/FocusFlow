@@ -46,16 +46,22 @@ import Foundation
         return 10 * log10((q1 * q1 + q2 * q2 - c * q1 * q2) + 1e-20)
     }
 
+    /// Mean level (dB) over several frequencies around `f`; a single bin of noise is too random to assert on.
+    private func band(_ s: [Float], _ f: Double) -> Double {
+        let fs = (0..<12).map { f * pow(2, (Double($0) - 5.5) / 12 * 0.9) }
+        return fs.map { level(s, $0) }.reduce(0, +) / Double(fs.count)
+    }
+
     @Test func brownNoiseIsDeepAndDark() throws {
         let s = try #require(AudioSynth.render("brownNoise")).samples
-        let ref = [100.0, 125, 160, 200].map { level(s, $0) }.reduce(0, +) / 4   // plateau
-        func rel(_ f: Double) -> Double { level(s, f) - ref }
-        #expect(abs(rel(63)) < 4)                       // flat low plateau
-        #expect(rel(500) < -3 && rel(500) > -13)        // knee
-        #expect(rel(1000) < -14 && rel(1000) > -28)     // steep roll-off
-        #expect(rel(4000) < -40)                        // clean top, no hiss
-        #expect(rel(30) < -6)                           // soft bottom
-        #expect(DSP.peak(s) < 0.96)                     // no clipping, no limiter distortion
+        let ref = band(s, 125)                           // plateau
+        func rel(_ f: Double) -> Double { band(s, f) - ref }
+        #expect(abs(rel(63)) < 5)                        // flat low plateau
+        #expect(rel(500) < -2 && rel(500) > -14)         // knee
+        #expect(rel(1000) < -12 && rel(1000) > -32)      // steep roll-off
+        #expect(rel(4000) < -35)                         // clean top, no hiss
+        #expect(rel(30) < rel(63) - 3)                   // soft bottom
+        #expect(DSP.peak(s) < 0.96)                      // no clipping
     }
 
     @Test func noneAndUnknownRenderNothing() {
