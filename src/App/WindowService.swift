@@ -67,6 +67,10 @@ final class WindowService: NSObject {
         container.layer?.masksToBounds = true
         container.menu = menu
         container.onHover = { [weak self] inside in self?.hoverChanged(inside) }
+        pointerIsInside = { [weak self] in
+            guard let self else { return false }
+            return self.panel.frame.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
+        }
 
         let host = NSHostingView(rootView: root)
         host.frame = container.bounds
@@ -131,8 +135,31 @@ final class WindowService: NSObject {
         savePosition()
     }
 
+    /// Whether the mouse pointer really is over the panel. Replaceable so the self-test can fake it.
+    var pointerIsInside: () -> Bool = { false }
+
+    private var hoverWork: DispatchWorkItem?
+
+    /// Enter/exit events are not trusted as they are: while the panel resizes under a stationary pointer, macOS
+    /// emits synthetic exit/enter pairs, which made the mini widget expand and collapse in a loop for a few
+    /// seconds. Instead the events only trigger a check of where the pointer really is, after a short delay
+    /// and never while a resize animation is running.
     private func hoverChanged(_ inside: Bool) {
-        vm.isHovering = inside
+        hoverWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.settleHover() }
+        hoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + (inside ? 0.04 : 0.25), execute: work)
+    }
+
+    private func settleHover() {
+        if programmatic {   // a resize is still animating: look again when it is done
+            let work = DispatchWorkItem { [weak self] in self?.settleHover() }
+            hoverWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+            return
+        }
+        let inside = pointerIsInside()
+        if vm.isHovering != inside { vm.isHovering = inside }
         guard currentSize == .mini, inside != hoverExpanded else { return }
         hoverExpanded = inside
         resize(to: .mini, hover: inside, animated: true)

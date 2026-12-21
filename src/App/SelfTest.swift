@@ -92,10 +92,24 @@ final class SelfTest {
         s.settings.appearance.size = .mini
         _ = await waitUntil(2) { abs(p.frame.width - 145) < 0.5 }
         let before = p.frame
+        var fakeInside = true
+        c.window.pointerIsInside = { fakeInside }
         c.window.container.onHover?(true)
         _ = await waitUntil(2) { abs(p.frame.width - (145 + WindowService.miniHoverExtra)) < 0.5 }
         check("mini hover reveals extra controls (widens)", abs(p.frame.width - (145 + WindowService.miniHoverExtra)) < 0.5 && c.vm.isHovering)
         check("mini hover keeps the top edge and one side fixed", abs(p.frame.maxY - before.maxY) < 0.5 && (abs(p.frame.minX - before.minX) < 0.5 || abs(p.frame.maxX - before.maxX) < 0.5))
+        // Synthetic exit/enter storm while the pointer stays put (what macOS emits during a resize): must not flicker.
+        var widths: [CGFloat] = []
+        for _ in 0..<6 {
+            c.window.container.onHover?(false); await wait(0.05)
+            c.window.container.onHover?(true); await wait(0.05)
+            widths.append(p.frame.width)
+        }
+        c.window.container.onHover?(false)            // a lone spurious exit with the pointer still inside
+        await wait(0.9)
+        check("hover storm with a stationary pointer keeps it expanded", abs(p.frame.width - (145 + WindowService.miniHoverExtra)) < 0.5
+              && widths.allSatisfy { $0 > 145 + 1 }, "widths=\(widths) final=\(p.frame.width)")
+        fakeInside = false
         c.window.container.onHover?(false)
         _ = await waitUntil(2) { abs(p.frame.width - 145) < 0.5 }
         check("mini hover end restores 145x44", abs(p.frame.width - 145) < 0.5 && abs(p.frame.height - 44) < 0.5 && !c.vm.isHovering)
