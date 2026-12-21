@@ -92,7 +92,21 @@ final class TimerViewModel: ObservableObject {
         publish()
         scheduleTick()
         syncAudio()
+        syncTailFade()
         onChange?()
+    }
+
+    /// Looping sounds fade out during the last seconds of a session (not for very short test sessions).
+    static let tailFadeSeconds = 5.0
+    static let tailFadeMinSession = 10.0
+    private func syncTailFade() {
+        let rem = engine.remaining(at: now())
+        if engine.status == .running, engine.totalDuration >= Self.tailFadeMinSession,
+           rem <= Self.tailFadeSeconds, rem > 0.05 {
+            audio.beginTailFade(duration: rem)
+        } else {
+            audio.endTailFade()
+        }
     }
 
     private func publish() {

@@ -17,6 +17,7 @@ final class AudioService: ObservableObject {
         var currentID: String?
         var fadeTimer: Timer?
         var stopWork: DispatchWorkItem?
+        var tailFaded = false
     }
 
     private let engine = AVAudioEngine()
@@ -82,6 +83,27 @@ final class AudioService: ObservableObject {
         }
     }
 
+    /// Current player volume of a loop (0...1), used by the self-test.
+    func loopVolume(_ kind: SoundKind) -> Float { voices[kind]?.player.volume ?? -1 }
+
+    /// The session is about to end: fades the looping sounds (tick, ambient) to silence over `duration`,
+    /// so they are gone exactly when the end-of-session sound plays. Safe to call repeatedly.
+    func beginTailFade(duration: Double) {
+        for kind in [SoundKind.tick, .ambient] {
+            guard let v = voices[kind], v.currentID != nil, v.player.isPlaying, !v.tailFaded else { continue }
+            v.tailFaded = true
+            fade(v, to: 0, duration: max(0.1, duration), completion: nil)
+        }
+    }
+    /// The end is no longer near (time added, paused, next session started): brings the loops back.
+    func endTailFade() {
+        for kind in [SoundKind.tick, .ambient] {
+            guard let v = voices[kind], v.tailFaded else { continue }
+            v.tailFaded = false
+            if v.currentID != nil, v.player.isPlaying { fade(v, to: 1, duration: Self.fadeSeconds, completion: nil) }
+        }
+    }
+
     // MARK: One-shot sounds
 
     func playNotification(_ id: String) {
@@ -117,6 +139,7 @@ final class AudioService: ObservableObject {
         voice.generation += 1
         let gen = voice.generation
         voice.currentID = id
+        voice.tailFaded = false
         voice.stopWork?.cancel()
         idleStopWork?.cancel()
 
@@ -185,6 +208,7 @@ final class AudioService: ObservableObject {
         let gen = voice.generation + 1
         voice.generation = gen   // invalidates pending starts / file reschedules
         voice.currentID = nil
+        voice.tailFaded = false
         let finish = { [weak self] in
             guard voice.generation == gen else { return }
             voice.player.stop()

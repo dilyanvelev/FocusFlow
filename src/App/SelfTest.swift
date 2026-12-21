@@ -44,6 +44,7 @@ final class SelfTest {
         await timerChecks()
         await audioChecks()
         await hotkeyChecks()
+        await tailFadeChecks()
         await uninstallChecks()
         await snapshots()
         await persistenceWrite()   // last: the restart check compares against exactly these values
@@ -363,6 +364,30 @@ final class SelfTest {
         check("all values stored", back.timer.durations.focus == 37 && back.sounds.tickSound == "metronome" && back.appearance.opacity == 0.65
               && back.appearance.focusColor == "#123456" && back.dailyGoalMinutes == 150 && back.hotkeys[.skip]?.label == "⌥⌘X"
               && back.customPresets.contains { $0.name == "SelfTest preset" })
+    }
+
+    private func tailFadeChecks() async {
+        print("— tail fade")
+        let vm = c.vm!, s = c.store, a = c.audio!
+        s.settings.sounds.ambientSound = "rain"; s.settings.sounds.tickSound = SoundCatalog.none
+        s.settings.sounds.masterMuted = false; s.settings.sounds.ambientMuted = false
+        s.settings.timer.autoStartBreaks = false; s.settings.timer.autoStartFocus = false
+        s.settings.window.notificationsEnabled = false
+        s.settings.sounds.focusEndSound = SoundCatalog.none
+        vm.reset(); vm.setMode(.focus)
+        vm.debugAdjustSeconds(-1_000_000); vm.debugAdjustSeconds(11)     // 12 s session
+        vm.startPause()
+        check("ambient starts with the session", await waitUntil(3) { a.isPlaying(.ambient) })
+        _ = await waitUntil(5) { vm.snapshot.remainingSeconds <= 9 }
+        check("full volume before the last 5 s", a.loopVolume(.ambient) > 0.9, "vol=\(a.loopVolume(.ambient))")
+        _ = await waitUntil(8) { vm.snapshot.remainingSeconds <= 3 }
+        check("fading during the last seconds", a.loopVolume(.ambient) < 0.8 && a.isPlaying(.ambient), "vol=\(a.loopVolume(.ambient))")
+        vm.adjust(minutes: 5)                                              // end is no longer near
+        check("volume returns when time is added", await waitUntil(3) { a.loopVolume(.ambient) > 0.9 }, "vol=\(a.loopVolume(.ambient))")
+        vm.debugAdjustSeconds(-1_000_000); vm.debugAdjustSeconds(11)     // back to ~12 s, run to the end
+        _ = await waitUntil(15) { vm.snapshot.status == .idle }
+        check("loops stop after the session ends", await waitUntil(4) { !a.isPlaying(.ambient) }, "playing=\(a.isPlaying(.ambient))")
+        vm.reset(); s.settings.sounds.ambientSound = SoundCatalog.none
     }
 
     private func uninstallChecks() async {
