@@ -44,6 +44,7 @@ final class SelfTest {
         await timerChecks()
         await audioChecks()
         await hotkeyChecks()
+        await uninstallChecks()
         await snapshots()
         await persistenceWrite()   // last: the restart check compares against exactly these values
         await wait(0.5); c.store.saveNow()
@@ -362,6 +363,27 @@ final class SelfTest {
         check("all values stored", back.timer.durations.focus == 37 && back.sounds.tickSound == "metronome" && back.appearance.opacity == 0.65
               && back.appearance.focusColor == "#123456" && back.dailyGoalMinutes == 150 && back.hotkeys[.skip]?.label == "⌥⌘X"
               && back.customPresets.contains { $0.name == "SelfTest preset" })
+    }
+
+    private func uninstallChecks() async {
+        print("— uninstall")
+        let fm = FileManager.default
+        let home = dir.appendingPathComponent("fakehome").path
+        let id = "com.focusflow.faketest"
+        let paths = Uninstaller.leftoverPaths(home: home, bundleID: id)
+        for p in paths {
+            try? fm.createDirectory(atPath: (p as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+            if p.hasSuffix(".plist") { fm.createFile(atPath: p, contents: Data("x".utf8)) }
+            else { try? fm.createDirectory(atPath: p, withIntermediateDirectories: true); fm.createFile(atPath: p + "/f", contents: Data("x".utf8)) }
+        }
+        check("fake leftovers created", paths.allSatisfy { fm.fileExists(atPath: $0) })
+        let sh = dir.appendingPathComponent("cleanup.sh")
+        try? Uninstaller.cleanupScript(pid: 0, home: home, bundleID: id).write(to: sh, atomically: true, encoding: .utf8)
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = [sh.path]
+        try? p.run(); p.waitUntilExit()
+        check("cleanup script removes every leftover", paths.allSatisfy { !fm.fileExists(atPath: $0) }, paths.filter { fm.fileExists(atPath: $0) }.joined(separator: ", "))
+        let real = Uninstaller.leftoverPaths()
+        check("real app data lives only in known paths", real.contains { $0.hasSuffix("Application Support/FocusFlow") } && real.contains { $0.hasSuffix("Preferences/com.focusflow.app.plist") })
     }
 
     /// Second launch: everything written by `run()` must have survived a real process restart.

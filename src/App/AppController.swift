@@ -50,6 +50,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         wireHotkeys()
         wireSystemEvents()
         window.show()
+        InstallHelper.offerInstallIfNeeded()
+        if CommandLine.arguments.contains("--uninstall") { _ = Uninstaller.uninstallEverything() }   // headless, used by Scripts/uninstall-test
 
         if let dir = Self.testDir {
             let verify = CommandLine.arguments.contains("--selftest-verify")

@@ -18,14 +18,14 @@ ffmpeg -loglevel error -y -i "$F/test.wav" -codec:a libmp3lame "$F/test.mp3"
 python3 -c "print(\"this is not audio \" * 400)" > "$F/bad.mp3"
 echo "not audio" > "$F/test.txt"
 pkill -x FocusFlow 2>/dev/null || true
-defaults delete FocusFlowSelfTest 2>/dev/null || true
+defaults delete FocusFlowSelfTest 2>/dev/null || true; rm -f "$HOME/Library/Preferences/FocusFlowSelfTest.plist"
 set +o pipefail
 "$APP/Contents/MacOS/FocusFlow" --selftest "$WORK" | tee "$WORK/stdout.txt"
 echo
 echo "=== relaunch: do the settings, position and statistics survive a restart? ==="
 sleep 1
 "$APP/Contents/MacOS/FocusFlow" --selftest-verify "$WORK" | tee -a "$WORK/stdout.txt"
-defaults delete FocusFlowSelfTest 2>/dev/null || true
+defaults delete FocusFlowSelfTest 2>/dev/null || true; rm -f "$HOME/Library/Preferences/FocusFlowSelfTest.plist"
 FAILS=$(grep -c "^FAIL" "$WORK/stdout.txt" || true)
 echo "total FAIL lines: $FAILS"
 echo "report: $WORK/selftest-report.txt, screenshots: $WORK/shots"

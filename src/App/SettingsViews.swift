@@ -290,6 +290,19 @@ extension HotkeyBinding { static var command: UInt32 { cmd } }
 
 // MARK: About
 
+@MainActor private func confirmUninstall() {
+    let a = NSAlert()
+    a.alertStyle = .warning
+    a.messageText = L("uninstall.title")
+    a.informativeText = L("uninstall.message")
+    a.addButton(withTitle: L("uninstall.confirm"))
+    a.addButton(withTitle: L("action.cancel"))
+    guard a.runModal() == .alertFirstButtonReturn else { return }
+    if let err = Uninstaller.uninstallEverything() {
+        let e = NSAlert(); e.messageText = L("uninstall.failed"); e.informativeText = err; e.runModal()
+    }
+}
+
 struct AboutView: View {
     var body: some View {
         let info = Bundle.main.infoDictionary
@@ -302,6 +315,8 @@ struct AboutView: View {
             Text(L("about.version", version, build)).foregroundStyle(.secondary)
             Text(L("about.tagline")).multilineTextAlignment(.center).frame(maxWidth: 420)
             Divider().frame(width: 300)
+            Button(role: .destructive) { confirmUninstall() } label: { Label(L("uninstall.button"), systemImage: "trash") }
+            Text(L("uninstall.hint")).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420)
             VStack(alignment: .leading, spacing: 6) {
                 Label(L("about.offline"), systemImage: "wifi.slash")
                 Label(L("about.sounds"), systemImage: "waveform")

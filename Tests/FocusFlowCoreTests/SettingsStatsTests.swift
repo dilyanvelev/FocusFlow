@@ -29,7 +29,9 @@ import Foundation
     }
 
     @Test func settingsPersistInUserDefaults() {
-        let suite = UserDefaults(suiteName: "FocusFlowTests-\(UUID().uuidString)")!
+        let name = "FocusFlowTests-\(UUID().uuidString)"
+        let suite = UserDefaults(suiteName: name)!
+        defer { suite.removePersistentDomain(forName: name); try? FileManager.default.removeItem(atPath: NSHomeDirectory() + "/Library/Preferences/\(name).plist") }
         var s = AppSettings(); s.window.locked = true; s.appearance.size = .full
         s.save(to: suite)
         let back = AppSettings.load(from: suite)
