@@ -1,0 +1,167 @@
+import Foundation
+import Combine
+import FocusFlowCore
+
+enum WidgetOverlay: Equatable { case none, sound, quickSettings }
+
+/// Drives the engine from a single one-shot timer that only fires when the displayed second changes,
+/// so an idle or paused app does nothing and a running one wakes once per second.
+@MainActor
+final class TimerViewModel: ObservableObject {
+    struct Snapshot: Equatable {
+        var mode: SessionMode = .focus
+        var status: EngineStatus = .idle
+        var remainingSeconds = 1500
+        var totalSeconds = 1500
+        var progress = 0.0
+        var completedInSet = 0
+        var cycles = 4
+        var isRunning: Bool { status == .running }
+    }
+
+    @Published private(set) var snapshot = Snapshot()
+    @Published private(set) var todayFocusSeconds = 0.0
+    @Published private(set) var todaySessions = 0
+    @Published var isHovering = false
+    @Published var overlay: WidgetOverlay = .none
+
+    private(set) var engine: TimerEngine
+    private let settings: SettingsStore
+    private let audio: AudioService
+    private let notifier: NotificationService
+    let stats: StatsStore
+    private var timer: Timer?
+    private var cancellables = Set<AnyCancellable>()
+    private var sleepStart: Date?
+    var now: () -> Date = { Date() }
+    /// Called after every state change (menu bar title, menu state).
+    var onChange: (() -> Void)?
+    /// Called when a session ended on its own.
+    var onSessionCompleted: ((SessionMode, SessionMode) -> Void)?
+
+    init(settings: SettingsStore, audio: AudioService, notifier: NotificationService, stats: StatsStore) {
+        self.settings = settings; self.audio = audio; self.notifier = notifier; self.stats = stats
+        engine = TimerEngine(settings: settings.settings.timer)
+        refreshStats()
+        publish()
+        // Timer durations / auto-start flags
+        settings.$settings.map(\.timer).removeDuplicates().sink { [weak self] t in
+            guard let self else { return }
+            self.engine.settings = t
+            self.publish()
+        }.store(in: &cancellables)
+        // Anything that changes what should be audible
+        settings.$settings.map(\.sounds).removeDuplicates().sink { [weak self] s in
+            self?.audio.apply(s)
+            self?.syncAudio(sounds: s)
+        }.store(in: &cancellables)
+        audio.apply(settings.settings.sounds)
+    }
+
+    // MARK: Controls
+
+    func startPause() {
+        engine.toggle(now: now())
+        if engine.status == .running { notifier.requestAuthorizationIfNeeded() }
+        changed()
+    }
+    func reset() { handle(engine.reset(now: now())); changed() }
+    func skip() { handle(engine.skip(now: now())); changed() }
+    func adjust(minutes: Int) { engine.adjust(by: Double(minutes * 60), now: now()); changed() }
+    func setMode(_ m: SessionMode) { handle(engine.setMode(m, now: now())); changed() }
+
+    /// Time while the Mac slept does not count towards the session.
+    func willSleep() { sleepStart = now() }
+    func didWake() {
+        if let s = sleepStart {
+            engine.compensateSleep(by: now().timeIntervalSince(s))
+            sleepStart = nil
+        }
+        audio.resync()
+        changed()
+    }
+    /// Quitting mid-session still records the time that was spent.
+    func prepareForTermination() { handle(engine.reset(now: now())) }
+
+    func resetCycles() { engine.resetSet(); publish(); onChange?() }
+    func debugAdjustSeconds(_ s: Double) { engine.adjust(by: s, minimum: 1, now: now()); changed() }
+
+    // MARK: Internals
+
+    private func changed() {
+        publish()
+        scheduleTick()
+        syncAudio()
+        onChange?()
+    }
+
+    private func publish() {
+        let n = now()
+        let rem = engine.remaining(at: n)
+        let snap = Snapshot(mode: engine.mode, status: engine.status, remainingSeconds: Int(rem.rounded(.up)),
+                            totalSeconds: Int(engine.totalDuration.rounded()), progress: engine.progress(at: n),
+                            completedInSet: engine.completedInSet, cycles: engine.cycles)
+        if snap != snapshot { snapshot = snap }
+    }
+
+    private func scheduleTick() {
+        timer?.invalidate(); timer = nil
+        guard engine.status == .running else { return }
+        let rem = engine.remaining(at: now())
+        var delay = rem - rem.rounded(.down)
+        if delay < 0.01 { delay = 1 }
+        let t = Timer(timeInterval: delay + 0.002, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.fire() }
+        }
+        t.tolerance = 0.02
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func fire() {
+        let events = engine.tick(now: now())
+        handle(events)
+        changed()
+    }
+
+    private func handle(_ events: [EngineEvent]) {
+        for e in events {
+            switch e {
+            case .recorded(let r):
+                stats.record(r)
+                refreshStats()
+            case .completed(let finished, let next, _):
+                let s = settings.settings
+                audio.playNotification(s.sounds.endSound(for: finished))
+                if s.window.notificationsEnabled {
+                    notifier.requestAuthorizationIfNeeded()
+                    notifier.sessionEnded(finished: finished, next: next,
+                                          nextMinutes: Int(s.timer.durations.seconds(for: next) / 60))
+                }
+                onSessionCompleted?(finished, next)
+            }
+        }
+    }
+
+    func refreshToday() { refreshStats() }
+
+    private func refreshStats() {
+        let d = stats.stats(for: now())
+        todayFocusSeconds = d.focusSeconds
+        todaySessions = d.completedSessions
+    }
+
+    /// Tick and ambient sounds play only while a session is actually running; they fade in and out.
+    private func syncAudio(sounds: SoundSettings? = nil) {
+        let s = sounds ?? settings.settings.sounds
+        let running = engine.status == .running
+        let focus = engine.mode == .focus
+        audio.setLoop(.tick, id: running && focus ? s.tickSound : nil)
+        audio.setLoop(.ambient, id: running && (focus || s.ambientInBreaks) ? s.ambientSound : nil)
+    }
+
+    func shutdown() {
+        timer?.invalidate()
+        prepareForTermination()
+    }
+}

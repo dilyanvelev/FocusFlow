@@ -1,0 +1,230 @@
+/* FocusFlow — Bulgarian UI strings. Keys are English identifiers; add en.lproj/Localizable.strings with the same keys for English. */
+
+/* Modes, sizes */
+"mode.focus" = "Работа";
+"mode.shortBreak" = "Кратка почивка";
+"mode.longBreak" = "Дълга почивка";
+"size.mini" = "Мини";
+"size.compact" = "Компактен";
+"size.full" = "Пълен";
+"theme.system" = "Системна";
+"theme.light" = "Светла";
+"theme.dark" = "Тъмна";
+
+/* Actions */
+"action.start" = "Старт";
+"action.pause" = "Пауза";
+"action.resume" = "Продължи";
+"action.reset" = "Нулирай";
+"action.skip" = "Пропусни";
+"action.plus5" = "+5 минути";
+"action.minus5" = "−5 минути";
+"action.expand" = "Увеличи";
+"action.shrink" = "Намали";
+"action.settings" = "Настройки";
+"action.close" = "Затвори";
+"action.cancel" = "Отказ";
+"action.create" = "Създай";
+"action.delete" = "Изтрий";
+
+/* Widget */
+"cycle.label" = "Цикъл %d от %d";
+"cycle.accessibility" = "Цикъл %d от %d";
+"widget.quickSound" = "Звук";
+"widget.quickSettings" = "Бързи настройки";
+"widget.allSettings" = "Всички настройки…";
+
+/* Menu */
+"menu.mode" = "Режим";
+"menu.size" = "Размер";
+"menu.presets" = "Конфигурации";
+"menu.show" = "Покажи уиджета";
+"menu.hide" = "Скрий уиджета";
+"menu.stats" = "Статистика…";
+"menu.settings" = "Настройки…";
+"menu.quit" = "Изход от FocusFlow";
+
+/* Units */
+"unit.min" = "мин";
+"unit.minutes" = "%d мин";
+"unit.hours" = "%d ч";
+"unit.hoursMinutes" = "%d ч %d мин";
+"unit.days" = "%d дни";
+
+/* Notifications */
+"notify.title.focus" = "Работната сесия приключи";
+"notify.title.shortBreak" = "Почивката приключи";
+"notify.title.longBreak" = "Дългата почивка приключи";
+"notify.body.focus" = "Време е за работа — %d мин.";
+"notify.body.shortBreak" = "Време е за кратка почивка — %d мин.";
+"notify.body.longBreak" = "Заслужи си дълга почивка — %d мин.";
+
+/* Settings window */
+"settings.title" = "FocusFlow — Настройки";
+"settings.section.general" = "Общи";
+"settings.section.timer" = "Таймер";
+"settings.section.sounds" = "Звуци";
+"settings.section.appearance" = "Външен вид";
+"settings.section.hotkeys" = "Клавишни комбинации";
+"settings.section.presets" = "Конфигурации";
+"settings.section.stats" = "Статистика";
+"settings.section.about" = "За приложението";
+
+/* General */
+"general.window" = "Уиджет";
+"general.alwaysOnTop" = "Винаги отгоре";
+"general.lock" = "Заключи позицията";
+"general.snap" = "Прилепване към краищата на екрана";
+"general.hideDock" = "Без икона в Dock";
+"general.window.hint" = "Уиджетът се вижда във всички работни плотове (Spaces) и над приложения на цял екран. Премества се с влачене.";
+"general.system" = "Система";
+"general.launchAtLogin" = "Стартирай при влизане в системата";
+"general.login.needsApproval" = "macOS изисква потвърждение: Системни настройки → Общи → Елементи при влизане.";
+"general.login.openSettings" = "Отвори Елементи при влизане";
+"general.notifications" = "Системни известия при край на сесия";
+"general.menubarTime" = "Показвай оставащото време в лентата с менюта";
+"general.size" = "Размер на уиджета";
+"general.language" = "Език";
+
+/* Timer */
+"timer.subtitle" = "Продължителност от 1 до 180 минути.";
+"timer.durations" = "Продължителност";
+"timer.focus" = "Работа";
+"timer.shortBreak" = "Кратка почивка";
+"timer.longBreak" = "Дълга почивка";
+"timer.cycles" = "Цикли преди дълга почивка";
+"timer.automation" = "Автоматизация";
+"timer.autoBreaks" = "Автоматично стартирай почивката";
+"timer.autoFocus" = "Автоматично стартирай следващата работна сесия";
+"timer.sleepNote" = "Времето, през което компютърът е в сън, не се брои към сесията.";
+
+/* Appearance */
+"appearance.theme" = "Тема";
+"appearance.colors" = "Акцентни цветове";
+"appearance.resetColors" = "Върни цветовете по подразбиране";
+"appearance.opacity" = "Прозрачност";
+"appearance.opacity.hint" = "От 20% до 100%.";
+
+/* Hotkeys */
+"hotkey.startPause" = "Старт / Пауза";
+"hotkey.reset" = "Нулиране";
+"hotkey.skip" = "Пропускане";
+"hotkey.toggleVisibility" = "Покажи / Скрий";
+"hotkey.cycleSize" = "Смяна на размера";
+"hotkeys.subtitle" = "Работят и когато друго приложение е активно. Щракни върху полето и натисни нова комбинация (Esc — отказ).";
+"hotkeys.recording" = "Натисни комбинация…";
+"hotkeys.recorder" = "Запис на клавишна комбинация";
+"hotkeys.reset" = "Върни по подразбиране";
+"hotkeys.resetAll" = "Върни всички по подразбиране";
+"hotkeys.taken" = "Комбинацията е заета от системата или друго приложение. Избери друга.";
+"hotkeys.duplicate" = "Тази комбинация се повтаря в друго действие.";
+"hotkeys.note" = "Нужен е поне един от модификаторите ⌘, ⌥ или ⌃. Изключената комбинация не се регистрира.";
+
+/* Sounds */
+"mixer.title" = "Миксер";
+"mixer.master" = "Общ звук";
+"mixer.notifications" = "Известия";
+"mixer.tick" = "Тиктакане";
+"mixer.ambient" = "Фонов звук";
+"mixer.mute" = "Заглуши: %@";
+"mixer.unmute" = "Включи звука: %@";
+"mixer.note" = "Тези плъзгачи не променят системната сила на звука на macOS.";
+"sounds.notifications" = "Звуци за известяване";
+"sounds.focusEnd" = "Край на работна сесия";
+"sounds.shortEnd" = "Край на кратка почивка";
+"sounds.longEnd" = "Край на дълга почивка";
+"sounds.tick.title" = "Тиктакане по време на работа";
+"sounds.tick" = "Тиктакане";
+"sounds.tick.hint" = "Свири само докато таймерът върви в режим „Работа“.";
+"sounds.ambient.title" = "Фонов звук за концентрация";
+"sounds.ambient" = "Фонов звук";
+"sounds.ambientInBreaks" = "Пускай фоновия звук и по време на почивките";
+"sounds.preview" = "Чуй";
+"sounds.preview.stop" = "Спри";
+"sounds.missing" = "%@ (липсва)";
+"sounds.custom.title" = "Собствени звуци";
+"sounds.custom.import" = "Импортирай MP3, WAV или M4A…";
+"sounds.custom.remove" = "Премахни файла";
+"sounds.custom.empty" = "Няма импортирани файлове.";
+"sounds.custom.hint" = "Импортираните файлове се появяват във всички списъци със звуци.";
+"sounds.import.unsupported" = "„%@“ не е поддържан формат (само MP3, WAV, M4A).";
+"sounds.import.unreadable" = "„%@“ не може да бъде прочетен като аудио.";
+"sounds.import.copyFailed" = "„%@“ не може да бъде копиран.";
+"sounds.error.missingFile" = "Липсва файлът „%@“.";
+"sounds.error.engine" = "Аудио системата не може да стартира: %@";
+
+/* Sound names */
+"sound.none" = "Без звук";
+"sound.classicBell" = "Classic Pomodoro Bell";
+"sound.digitalAlarm" = "Digital Alarm";
+"sound.softBell" = "Soft Bell";
+"sound.zenBell" = "Zen Bell";
+"sound.tibetanBowl" = "Tibetan Bowl";
+"sound.crystalChime" = "Crystal Chime";
+"sound.woodenKnock" = "Wooden Knock";
+"sound.marimba" = "Marimba";
+"sound.minimalBeep" = "Minimal Beep";
+"sound.meditationGong" = "Meditation Gong";
+"sound.mechanicalClock" = "Механичен часовник";
+"sound.kitchenTimer" = "Класически кухненски таймер";
+"sound.metronome" = "Метроном";
+"sound.digitalTick" = "Дигитално тиктакане";
+"sound.rain" = "Дъжд";
+"sound.thunderstorm" = "Гръмотевична буря";
+"sound.fireplace" = "Камина";
+"sound.forest" = "Горски звуци";
+"sound.ocean" = "Морски вълни";
+"sound.cafe" = "Кафене";
+"sound.whiteNoise" = "Бял шум";
+"sound.brownNoise" = "Кафяв шум";
+"sound.pinkNoise" = "Розов шум";
+
+/* Presets */
+"presets.title" = "Конфигурация";
+"presets.builtin" = "Готови";
+"presets.custom" = "Мои";
+"presets.new" = "Нова конфигурация";
+"presets.newName" = "Моята конфигурация";
+"presets.new.message" = "Ще бъде създадена от текущите настройки за таймер и звук.";
+"presets.name" = "Име";
+"presets.apply" = "Приложи";
+"presets.active" = "Активна";
+"presets.duplicate" = "Дублирай";
+"presets.readonly" = "Готова конфигурация";
+"presets.builtin.hint" = "Готовите конфигурации не се променят. Дублирай я, за да я редактираш и да ѝ зададеш собствени звуци.";
+"presets.none" = "Няма избрана конфигурация";
+"presets.delete.title" = "Изтриване на конфигурация";
+"presets.delete.message" = "Конфигурацията „%@“ ще бъде изтрита.";
+"preset.copySuffix" = "(копие)";
+
+/* Statistics */
+"stats.today" = "Днес";
+"stats.sessions" = "Сесии";
+"stats.focus" = "Фокус";
+"stats.break" = "Почивка";
+"stats.streak" = "Поредни дни";
+"stats.goal" = "Дневна цел";
+"stats.goal.set" = "Дневна цел за фокус";
+"stats.goal.progress" = "%d от %d мин";
+"stats.today.sessions" = "Сесии: %d";
+"stats.chart" = "Продуктивност";
+"stats.range.week" = "7 дни";
+"stats.range.month" = "30 дни";
+"stats.totals" = "Общо";
+"stats.thisWeek" = "Тази седмица";
+"stats.thisMonth" = "Този месец";
+"stats.data" = "Данни";
+"stats.export" = "Експортирай CSV…";
+"stats.export.done" = "Записано: %@";
+"stats.export.failed" = "Грешка при запис: %@";
+"stats.reset" = "Изчисти статистиката";
+"stats.reset.title" = "Изчистване на статистиката";
+"stats.reset.message" = "Цялата записана статистика ще бъде изтрита безвъзвратно.";
+
+/* About */
+"about.version" = "Версия %@ (%@)";
+"about.tagline" = "Плаващ Pomodoro таймер за macOS — малък, тих и винаги подръка.";
+"about.offline" = "Работи изцяло офлайн. Няма акаунти, анализи и мрежови заявки.";
+"about.sounds" = "Всички звуци се генерират в приложението. Не се ползват външни аудио ресурси.";
+"about.data" = "Настройките и статистиката се пазят локално на този компютър.";
+"about.signing" = "Подписано локално (ad-hoc), без Apple Developer сертификат.";

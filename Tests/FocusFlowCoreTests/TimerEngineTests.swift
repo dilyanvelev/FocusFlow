@@ -1,0 +1,166 @@
+import Testing
+import Foundation
+@testable import FocusFlowCore
+
+private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+private func at(_ s: TimeInterval) -> Date { t0.addingTimeInterval(s) }
+
+private func engine(focus: Int = 25, short: Int = 5, long: Int = 15, cycles: Int = 4,
+                    autoBreak: Bool = true, autoFocus: Bool = false) -> TimerEngine {
+    TimerEngine(settings: TimerSettings(durations: TimerDurations(focus: focus, shortBreak: short, longBreak: long, cycles: cycles),
+                                        autoStartBreaks: autoBreak, autoStartFocus: autoFocus))
+}
+
+@Suite struct TimerEngineTests {
+    @Test func defaultsAreIdleFocus25() {
+        let e = TimerEngine()
+        #expect(e.mode == .focus && e.status == .idle)
+        #expect(e.remaining(at: t0) == 1500)
+    }
+
+    @Test func countsDownFromWallClock() {
+        var e = engine()
+        e.start(now: t0)
+        #expect(e.remaining(at: at(60)) == 1440)
+        // Ticking rarely (or never) causes no drift: the answer only depends on the clock.
+        #expect(e.remaining(at: at(1499.5)) == 0.5)
+    }
+
+    @Test func pauseFreezesAndResumeContinues() {
+        var e = engine()
+        e.start(now: t0)
+        e.pause(now: at(100))
+        #expect(e.status == .paused)
+        #expect(e.remaining(at: at(5000)) == 1400)
+        e.start(now: at(5000))
+        #expect(e.remaining(at: at(5100)) == 1300)
+    }
+
+    @Test func completionSwitchesToBreakAndAutoStarts() {
+        var e = engine()
+        e.start(now: t0)
+        #expect(e.tick(now: at(1499)).isEmpty)
+        let ev = e.tick(now: at(1500))
+        #expect(ev.contains(.completed(finished: .focus, next: .shortBreak, autoStarted: true)))
+        #expect(e.mode == .shortBreak && e.status == .running)
+        #expect(e.completedInSet == 1)
+        guard case .recorded(let r)? = ev.first else { Issue.record("no record"); return }
+        #expect(r.completed && r.seconds == 1500 && r.mode == .focus)
+    }
+
+    @Test func autoStartCanBeDisabled() {
+        var e = engine(autoBreak: false)
+        e.start(now: t0)
+        e.tick(now: at(1500))
+        #expect(e.mode == .shortBreak && e.status == .idle)
+        #expect(e.remaining(at: at(1500)) == 300)
+    }
+
+    @Test func autoStartNextFocus() {
+        var e = engine(autoFocus: true)
+        e.start(now: t0)
+        e.tick(now: at(1500))
+        let ev = e.tick(now: at(1800))
+        #expect(ev.contains(.completed(finished: .shortBreak, next: .focus, autoStarted: true)))
+        #expect(e.mode == .focus && e.status == .running)
+    }
+
+    @Test func longBreakAfterConfiguredCycles() {
+        var e = engine(focus: 1, short: 1, long: 2, cycles: 3, autoBreak: true, autoFocus: true)
+        var clock = t0
+        e.start(now: clock)
+        var modes: [SessionMode] = []
+        for _ in 0..<7 {
+            clock = clock.addingTimeInterval(e.remaining(at: clock))
+            let ev = e.tick(now: clock)
+            for case .completed(let f, _, _) in ev { modes.append(f) }
+        }
+        // focus, short, focus, short, focus, LONG, focus
+        #expect(modes == [.focus, .shortBreak, .focus, .shortBreak, .focus, .longBreak, .focus])
+        #expect(e.completedInSet == 1)
+    }
+
+    @Test func longBreakIsNextWhenSetFilled() {
+        var e = engine(cycles: 2, autoBreak: false)
+        e.start(now: t0); e.tick(now: at(1500))          // focus #1 -> short
+        e.start(now: at(1500)); e.tick(now: at(1800))    // short -> focus
+        e.start(now: at(1800)); let ev = e.tick(now: at(3300)) // focus #2 -> long
+        #expect(ev.contains(.completed(finished: .focus, next: .longBreak, autoStarted: false)))
+        #expect(e.remaining(at: at(3300)) == 900)
+    }
+
+    @Test func skipDoesNotCountAsCycleAndRecordsPartialTime() {
+        var e = engine()
+        e.start(now: t0)
+        let ev = e.skip(now: at(120))
+        #expect(e.mode == .shortBreak && e.completedInSet == 0)
+        #expect(e.status == .running)
+        guard case .recorded(let r)? = ev.first else { Issue.record("no record"); return }
+        #expect(!r.completed && r.seconds == 120)
+    }
+
+    @Test func resetRestoresFullLengthAndKeepsMode() {
+        var e = engine()
+        e.start(now: t0)
+        let ev = e.reset(now: at(300))
+        #expect(e.status == .idle && e.mode == .focus && e.remaining(at: at(300)) == 1500)
+        #expect(ev.count == 1)
+        #expect(e.reset(now: at(301)).isEmpty)
+    }
+
+    @Test func adjustAddsAndRemovesFiveMinutes() {
+        var e = engine()
+        e.start(now: t0)
+        e.adjust(by: 300, now: at(10))
+        #expect(e.remaining(at: at(10)) == 1490 + 300)
+        #expect(e.totalDuration == 1800)
+        e.adjust(by: -300, now: at(10))
+        #expect(e.remaining(at: at(10)) == 1490)
+        e.adjust(by: -300, now: at(1450))   // 50 s left: cannot remove below what is left
+        #expect(e.remaining(at: at(1450)) == 50)
+        e.adjust(by: -300, now: at(1200))   // 300 s left -> floor at 60 s
+        #expect(e.remaining(at: at(1200)) == 60)
+    }
+
+    @Test func resetSetRestartsCycleCount() {
+        var e = engine(cycles: 3, autoBreak: false)
+        e.start(now: t0); e.tick(now: at(1500))
+        #expect(e.completedInSet == 1)
+        e.resetSet()
+        #expect(e.completedInSet == 0)
+    }
+
+    @Test func manualModeSwitch() {
+        var e = engine()
+        e.setMode(.longBreak, now: t0)
+        #expect(e.mode == .longBreak && e.remaining(at: t0) == 900 && e.status == .idle)
+    }
+
+    @Test func sleepTimeIsNotCountedAsFocus() {
+        var e = engine()
+        e.start(now: t0)
+        e.compensateSleep(by: 3600)
+        #expect(e.remaining(at: at(600)) == 1500 + 3600 - 600)
+        var p = engine(); p.start(now: t0); p.pause(now: at(10)); p.compensateSleep(by: 99)
+        #expect(p.remaining(at: at(20)) == 1490)
+    }
+
+    @Test func settingsChangeAppliesWhenIdleOnly() {
+        var e = engine()
+        var s = e.settings; s.durations.focus = 50
+        e.settings = s
+        #expect(e.remaining(at: t0) == 3000)
+        e.start(now: t0)
+        s.durations.focus = 10
+        e.settings = s
+        #expect(e.totalDuration == 3000)
+    }
+
+    @Test func lateTickStillCompletesOnlyOnce() {
+        var e = engine()
+        e.start(now: t0)
+        let ev = e.tick(now: at(100_000))   // e.g. very late tick
+        #expect(ev.filter { if case .completed = $0 { return true } else { return false } }.count == 1)
+        #expect(e.mode == .shortBreak)
+    }
+}
