@@ -9,24 +9,13 @@ final class FloatingPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Frosted-glass background that also reports hover (works even though the panel is never key).
+/// Frosted-glass background; dragging it moves the (never key) panel.
 final class WidgetContainerView: NSVisualEffectView {
-    var onHover: ((Bool) -> Void)?
-    private var area: NSTrackingArea?
     override var mouseDownCanMoveWindow: Bool { true }
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let area { removeTrackingArea(area) }
-        let a = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
-        addTrackingArea(a); area = a
-    }
-    override func mouseEntered(with event: NSEvent) { onHover?(true) }
-    override func mouseExited(with event: NSEvent) { onHover?(false) }
 }
 
 @MainActor
 final class WindowService: NSObject {
-    static let miniHoverExtra: CGFloat = 72
     static let snapThreshold: CGFloat = 20
     static let snapMargin: CGFloat = 6
 
@@ -37,7 +26,6 @@ final class WindowService: NSObject {
     private var cancellables = Set<AnyCancellable>()
     private var moveDebounce: DispatchWorkItem?
     private var programmatic = false
-    private var hoverExpanded = false
     private(set) var currentSize: WidgetSize
 
     init<Root: View>(store: SettingsStore, vm: TimerViewModel, root: Root, menu: NSMenu) {
@@ -66,11 +54,6 @@ final class WindowService: NSObject {
         container.wantsLayer = true
         container.layer?.masksToBounds = true
         container.menu = menu
-        container.onHover = { [weak self] inside in self?.hoverChanged(inside) }
-        pointerIsInside = { [weak self] in
-            guard let self else { return false }
-            return self.panel.frame.insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation)
-        }
 
         let host = NSHostingView(rootView: root)
         host.frame = container.bounds
@@ -121,58 +104,22 @@ final class WindowService: NSObject {
 
     // MARK: Geometry
 
-    private func width(for size: WidgetSize, hover: Bool) -> CGFloat {
-        CGFloat(size.points.width) + (size == .mini && hover ? Self.miniHoverExtra : 0)
-    }
-
     func setSize(_ size: WidgetSize, animated: Bool) {
         guard size != currentSize || panel.frame.size.height != CGFloat(size.points.height) else { return }
         currentSize = size
-        hoverExpanded = false
         vm.overlay = .none
-        resize(to: size, hover: false, animated: animated)
+        resize(to: size, animated: animated)
         updateCorner()
         savePosition()
     }
 
-    /// Whether the mouse pointer really is over the panel. Replaceable so the self-test can fake it.
-    var pointerIsInside: () -> Bool = { false }
-
-    private var hoverWork: DispatchWorkItem?
-
-    /// Enter/exit events are not trusted as they are: while the panel resizes under a stationary pointer, macOS
-    /// emits synthetic exit/enter pairs, which made the mini widget expand and collapse in a loop for a few
-    /// seconds. Instead the events only trigger a check of where the pointer really is, after a short delay
-    /// and never while a resize animation is running.
-    private func hoverChanged(_ inside: Bool) {
-        hoverWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.settleHover() }
-        hoverWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + (inside ? 0.04 : 0.25), execute: work)
-    }
-
-    private func settleHover() {
-        if programmatic {   // a resize is still animating: look again when it is done
-            let work = DispatchWorkItem { [weak self] in self?.settleHover() }
-            hoverWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
-            return
-        }
-        let inside = pointerIsInside()
-        if vm.isHovering != inside { vm.isHovering = inside }
-        guard currentSize == .mini, inside != hoverExpanded else { return }
-        hoverExpanded = inside
-        resize(to: .mini, hover: inside, animated: true)
-    }
-
     /// Resizes keeping the top edge fixed. On the right half of a screen, growth goes to the left.
-    private func resize(to size: WidgetSize, hover: Bool, animated: Bool) {
+    private func resize(to size: WidgetSize, animated: Bool) {
         let cur = panel.frame
-        let w = width(for: size, hover: hover), h = CGFloat(size.points.height)
+        let w = CGFloat(size.points.width), h = CGFloat(size.points.height)
         let screen = panel.screen ?? NSScreen.main
         let rightHalf = screen.map { cur.midX > $0.visibleFrame.midX } ?? false
-        var x = rightHalf && size == .mini ? cur.maxX - w : cur.minX
-        if size != .mini || !hover && !rightHalf { x = cur.minX }
+        let x = rightHalf && size == .mini ? cur.maxX - w : cur.minX
         var f = NSRect(x: x, y: cur.maxY - h, width: w, height: h)
         f = clamp(f)
         programmatic = true
@@ -240,12 +187,7 @@ final class WindowService: NSObject {
     }
 
     private func savePosition() {
-        // Store the collapsed frame so a hover-expanded mini widget does not move the saved position.
-        var o = panel.frame.origin
-        if currentSize == .mini && hoverExpanded {
-            let screen = panel.screen ?? NSScreen.main
-            if let s = screen, panel.frame.midX > s.visibleFrame.midX { o.x = panel.frame.maxX - CGFloat(WidgetSize.mini.points.width) }
-        }
+        let o = panel.frame.origin
         DispatchQueue.main.async { [store] in   // never mutate settings from inside a settings sink
             if store.settings.window.originX != Double(o.x) { store.settings.window.originX = Double(o.x) }
             if store.settings.window.originY != Double(o.y) { store.settings.window.originY = Double(o.y) }

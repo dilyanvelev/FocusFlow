@@ -24,7 +24,6 @@ final class TimerViewModel: ObservableObject {
     @Published private(set) var snapshot = Snapshot()
     @Published private(set) var todayFocusSeconds = 0.0
     @Published private(set) var todaySessions = 0
-    @Published var isHovering = false
     @Published var overlay: WidgetOverlay = .none
 
     private(set) var engine: TimerEngine
