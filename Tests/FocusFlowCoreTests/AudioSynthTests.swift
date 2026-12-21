@@ -55,7 +55,8 @@ import Foundation
     @Test func brownNoiseIsDeepAndDark() throws {
         let s = try #require(AudioSynth.render("brownNoise")).samples
         let ref = band(s, 125)                           // plateau
-        func rel(_ f: Double) -> Double { band(s, f) - ref }
+        // PSD -> octave-band energy: add 10*log10(f/125) so numbers match the reference analysis
+        func rel(_ f: Double) -> Double { band(s, f) - ref + 10 * log10(f / 125) }
         #expect(abs(rel(63)) < 5)                        // flat low plateau
         #expect(rel(500) < -2 && rel(500) > -14)         // knee
         #expect(rel(1000) < -12 && rel(1000) > -32)      // steep roll-off
