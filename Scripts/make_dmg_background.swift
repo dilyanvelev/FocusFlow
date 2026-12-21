@@ -13,12 +13,10 @@ func render(scale: Int) -> NSBitmapImageRep {
     rep.size = NSSize(width: W, height: H)            // points: the @2x rep has twice the pixels at the same size
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let cg = NSGraphicsContext.current!.cgContext
-    cg.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
 
-    NSGradient(colors: [color(0x26262B), color(0x151517)])!.draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: -90)
+    NSGradient(colors: [color(0xFAFAFB), color(0xE4E4E9)])!.draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: -90)
     // soft glow behind the middle
-    NSGradient(colors: [color(0xFF6B6B, 0.10), color(0xFF6B6B, 0)])!
+    NSGradient(colors: [color(0xFF6B6B, 0.14), color(0xFF6B6B, 0)])!
         .draw(fromCenter: NSPoint(x: W / 2, y: H / 2 + 10), radius: 0, toCenter: NSPoint(x: W / 2, y: H / 2 + 10), radius: 260, options: [])
 
     func text(_ s: String, size: CGFloat, weight: NSFont.Weight, color c: NSColor, centerX: CGFloat, y: CGFloat) {
@@ -27,8 +25,8 @@ func render(scale: Int) -> NSBitmapImageRep {
         let w = str.size().width
         str.draw(at: NSPoint(x: centerX - w / 2, y: y))
     }
-    text("Инсталиране на FocusFlow", size: 20, weight: .semibold, color: color(0xFAFAFA), centerX: W / 2, y: H - 58)
-    text("Плъзни приложението в папката Applications", size: 13, weight: .regular, color: color(0xA1A1AA), centerX: W / 2, y: H - 82)
+    text("Инсталиране на FocusFlow", size: 20, weight: .semibold, color: color(0x1D1D1F), centerX: W / 2, y: H - 58)
+    text("Плъзни приложението в папката Applications", size: 13, weight: .regular, color: color(0x6E6E73), centerX: W / 2, y: H - 82)
 
     // Arrow between the two icons (icon centres are at x = 165 and 495, y = 185 from the top).
     let cy = H - 185
@@ -42,13 +40,15 @@ func render(scale: Int) -> NSBitmapImageRep {
     head.lineWidth = 4; head.lineCapStyle = .round; head.lineJoinStyle = .round
     color(0xFF6B6B).setStroke(); head.stroke()
 
-    text("След копирането стартирай FocusFlow от Applications или Launchpad", size: 11, weight: .regular, color: color(0xA1A1AA), centerX: W / 2, y: 44)
-    text("Първо стартиране: десен бутон върху FocusFlow → Отвори", size: 11, weight: .regular, color: color(0x71717A), centerX: W / 2, y: 26)
+    text("След копирането стартирай FocusFlow от Applications или Launchpad", size: 11, weight: .regular, color: color(0x6E6E73), centerX: W / 2, y: 44)
+    text("Първо стартиране: десен бутон върху FocusFlow → Отвори", size: 11, weight: .regular, color: color(0x8E8E93), centerX: W / 2, y: 26)
     NSGraphicsContext.restoreGraphicsState()
     return rep
 }
 
-let out = URL(fileURLWithPath: "Resources")
-for (scale, name) in [(1, "dmg-bg-1x.png"), (2, "dmg-bg-2x.png")] {
-    try! render(scale: scale).representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(name))
-}
+// One multi-representation TIFF: the 2x bitmap has twice the pixels at the same point size, so it is stored with
+// 144 dpi. (Finder picks the @2x image only with that metadata; without it the picture is shown at double size.)
+let image = NSImage(size: NSSize(width: W, height: H))
+image.addRepresentation(render(scale: 1))
+image.addRepresentation(render(scale: 2))
+try! image.tiffRepresentation!.write(to: URL(fileURLWithPath: "Resources/dmg-background.tiff"))
