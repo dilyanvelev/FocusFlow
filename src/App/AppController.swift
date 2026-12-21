@@ -52,6 +52,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         wireSystemEvents()
         window.show()
         InstallHelper.offerInstallIfNeeded()
+        Welcome.showIfNeeded(store: store)
         if CommandLine.arguments.contains("--uninstall") { _ = Uninstaller.uninstallEverything() }   // headless, used by Scripts/uninstall-test
 
         if let dir = Self.testDir {
