@@ -4,7 +4,22 @@ public struct DayStats: Codable, Equatable, Sendable {
     public var focusSeconds: Double = 0
     public var breakSeconds: Double = 0
     public var completedSessions: Int = 0
+    /// Focus seconds per task (only sessions that had a task).
+    public var tasks: [String: Double] = [:]
     public init() {}
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        focusSeconds = (try? c.decode(Double.self, forKey: .focusSeconds)) ?? 0
+        breakSeconds = (try? c.decode(Double.self, forKey: .breakSeconds)) ?? 0
+        completedSessions = (try? c.decode(Int.self, forKey: .completedSessions)) ?? 0
+        tasks = (try? c.decodeIfPresent([String: Double].self, forKey: .tasks)) ?? [:]
+    }
+    enum K: String, CodingKey { case focusSeconds, breakSeconds, completedSessions, tasks }
+}
+
+public struct TaskTotal: Equatable, Sendable {
+    public var name: String?          // nil = focus time without a task
+    public var seconds: Double
 }
 
 /// Local, file-backed statistics (one aggregate per calendar day). Plain JSON, no external dependencies.
@@ -36,6 +51,7 @@ public final class StatsStore {
         if r.mode == .focus {
             d.focusSeconds += r.seconds
             if r.completed { d.completedSessions += 1 }
+            if let t = r.task, !t.isEmpty { d.tasks[t, default: 0] += r.seconds }
         } else {
             d.breakSeconds += r.seconds
         }
@@ -91,6 +107,36 @@ public final class StatsStore {
             day = p
         }
         return count
+    }
+
+    /// Focus time per task over the last `n` days (largest first); time without a task comes last.
+    public func taskTotals(days n: Int, endingAt now: Date) -> [TaskTotal] {
+        var sums: [String: Double] = [:], untagged = 0.0
+        for item in series(days: n, endingAt: now) {
+            for (t, s) in item.stats.tasks { sums[t, default: 0] += s }
+            untagged += max(0, item.stats.focusSeconds - item.stats.tasks.values.reduce(0, +))
+        }
+        var out = sums.map { TaskTotal(name: $0.key, seconds: $0.value) }.sorted { ($0.seconds, $1.name ?? "") > ($1.seconds, $0.name ?? "") }
+        if untagged >= 1 { out.append(TaskTotal(name: nil, seconds: untagged)) }
+        return out
+    }
+
+    /// CSV per day and task (DD-MM-YYYY). Focus time without a task is written with an empty task name.
+    public func csvByTask() -> String {
+        func field(_ s: String) -> String {
+            s.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" }) ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s
+        }
+        var lines = ["date,task,focus_minutes"]
+        for k in days.keys.sorted() {
+            guard let d = days[k] else { continue }
+            let p = k.split(separator: "-")
+            let date = p.count == 3 ? "\(p[2])-\(p[1])-\(p[0])" : k
+            func m(_ s: Double) -> Double { (s / 60 * 10).rounded() / 10 }
+            for t in d.tasks.keys.sorted() { lines.append("\(date),\(field(t)),\(m(d.tasks[t] ?? 0))") }
+            let rest = d.focusSeconds - d.tasks.values.reduce(0, +)
+            if rest >= 1 { lines.append("\(date),,\(m(rest))") }
+        }
+        return lines.joined(separator: "\n") + "\n"
     }
 
     /// CSV with DD-MM-YYYY dates, oldest day first.

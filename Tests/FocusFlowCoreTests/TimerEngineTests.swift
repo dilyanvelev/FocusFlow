@@ -164,3 +164,58 @@ private func engine(focus: Int = 25, short: Int = 5, long: Int = 15, cycles: Int
         #expect(e.mode == .shortBreak)
     }
 }
+
+@Suite struct PartialSessionTests {
+    private func counting(_ on: Bool, percent: Int = 80) -> TimerEngine {
+        var t = TimerSettings(durations: TimerDurations(focus: 25, shortBreak: 5, longBreak: 15, cycles: 4))
+        t.countPartialSessions = on; t.partialThresholdPercent = percent
+        return TimerEngine(settings: t)
+    }
+    private func records(_ ev: [EngineEvent]) -> [SessionRecord] { ev.compactMap { if case .recorded(let r) = $0 { return r } else { return nil } } }
+
+    @Test func offByDefaultPartialNeverCounts() {
+        var e = counting(false); e.start(now: t0)
+        let r = records(e.skip(now: at(24 * 60)))
+        #expect(r.count == 1 && r[0].completed == false && e.completedInSet == 0)
+    }
+
+    @Test func aboveThresholdCountsAndAdvancesCycle() {
+        var e = counting(true); e.start(now: t0)
+        let r = records(e.skip(now: at(20 * 60)))     // exactly 80 %
+        #expect(r.count == 1 && r[0].completed && abs(r[0].seconds - 1200) < 0.001)
+        #expect(e.completedInSet == 1 && e.mode == .shortBreak && e.status == .running)
+    }
+
+    @Test func belowThresholdDoesNotCount() {
+        var e = counting(true); e.start(now: t0)
+        let r = records(e.skip(now: at(19 * 60)))
+        #expect(r.count == 1 && r[0].completed == false && e.completedInSet == 0)
+    }
+
+    @Test func resetAndModeSwitchFollowTheSameRule() {
+        var a = counting(true); a.start(now: t0)
+        #expect(records(a.reset(now: at(22 * 60)))[0].completed && a.completedInSet == 1)
+        var b = counting(true); b.start(now: t0)
+        #expect(records(b.setMode(.longBreak, now: at(23 * 60)))[0].completed)
+    }
+
+    @Test func breaksNeverCountAsCompletedWhenInterrupted() {
+        var e = counting(true); e.setMode(.shortBreak, now: t0); e.start(now: t0)
+        #expect(records(e.skip(now: at(290)))[0].completed == false)
+    }
+
+    @Test func fourthPartialSessionLeadsToLongBreak() {
+        var e = counting(true)
+        for i in 0..<3 { e.start(now: at(Double(i) * 10_000)); _ = e.skip(now: at(Double(i) * 10_000 + 1400)); _ = e.skip(now: at(Double(i) * 10_000 + 1410)) }
+        #expect(e.mode == .focus && e.completedInSet == 3)
+        e.start(now: at(50_000)); _ = e.skip(now: at(51_400))
+        #expect(e.mode == .longBreak)
+    }
+
+    @Test func taskIsAttachedToFocusRecordsOnly() {
+        var e = counting(false); e.task = "Сайт на клиент"
+        e.start(now: t0)
+        #expect(records(e.tick(now: at(1500)))[0].task == "Сайт на клиент")
+        #expect(records(e.skip(now: at(1500 + 60)))[0].task == nil)     // the break that started on its own
+    }
+}

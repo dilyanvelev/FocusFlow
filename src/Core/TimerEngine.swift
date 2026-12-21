@@ -7,6 +7,11 @@ public struct SessionRecord: Equatable, Sendable {
     public var seconds: TimeInterval
     public var completed: Bool
     public var endedAt: Date
+    /// What the focus session was spent on (nil for breaks or when no task was set).
+    public var task: String?
+    public init(mode: SessionMode, seconds: TimeInterval, completed: Bool, endedAt: Date, task: String? = nil) {
+        self.mode = mode; self.seconds = seconds; self.completed = completed; self.endedAt = endedAt; self.task = task
+    }
 }
 
 public enum EngineEvent: Equatable, Sendable {
@@ -27,6 +32,8 @@ public struct TimerEngine: Sendable {
     public var settings: TimerSettings {
         didSet { settingsChanged() }
     }
+    /// Task attached to the records of focus sessions (empty = none).
+    public var task = ""
     private var frozenRemaining: TimeInterval
     private var endDate: Date?
 
@@ -80,7 +87,7 @@ public struct TimerEngine: Sendable {
     /// Stops the current session and restores its full length. Time already spent is recorded.
     @discardableResult
     public mutating func reset(now: Date) -> [EngineEvent] {
-        let events = interruptedRecord(now: now)
+        let events = interrupt(now: now).events
         load(mode)
         return events
     }
@@ -88,9 +95,9 @@ public struct TimerEngine: Sendable {
     /// Ends the current session early and moves on to the next mode (not counted as a completed cycle).
     @discardableResult
     public mutating func skip(now: Date) -> [EngineEvent] {
-        let events = interruptedRecord(now: now)
+        let (events, counted) = interrupt(now: now)
         let wasRunning = status == .running
-        let next = nextMode(afterFinishing: mode, completed: false)
+        let next = nextMode(afterFinishing: mode, completed: counted)
         if mode == .longBreak { completedInSet = 0 }
         load(next)
         if wasRunning { start(now: now) }
@@ -100,7 +107,7 @@ public struct TimerEngine: Sendable {
     @discardableResult
     public mutating func setMode(_ m: SessionMode, now: Date) -> [EngineEvent] {
         guard m != mode else { return [] }
-        let events = interruptedRecord(now: now)
+        let events = interrupt(now: now).events
         load(m)
         return events
     }
@@ -131,7 +138,7 @@ public struct TimerEngine: Sendable {
     public mutating func tick(now: Date) -> [EngineEvent] {
         guard status == .running, let end = endDate, now >= end else { return [] }
         let finished = mode
-        var events: [EngineEvent] = [.recorded(SessionRecord(mode: finished, seconds: totalDuration, completed: true, endedAt: end))]
+        var events: [EngineEvent] = [.recorded(SessionRecord(mode: finished, seconds: totalDuration, completed: true, endedAt: end, task: taskForRecord(finished)))]
         if finished == .focus { completedInSet += 1 }
         let next = nextMode(afterFinishing: finished, completed: true)
         if finished == .longBreak { completedInSet = 0 }
@@ -150,10 +157,17 @@ public struct TimerEngine: Sendable {
             return .focus
         }
     }
-    private func interruptedRecord(now: Date) -> [EngineEvent] {
-        guard status != .idle else { return [] }
+    private func taskForRecord(_ m: SessionMode) -> String? { m == .focus && !task.isEmpty ? task : nil }
+
+    /// Records the time spent in an interrupted session. With "count partial sessions" on, a focus session
+    /// that got past the threshold counts as completed (and advances the cycle) like a finished one.
+    private mutating func interrupt(now: Date) -> (events: [EngineEvent], counted: Bool) {
+        guard status != .idle else { return ([], false) }
         let spent = elapsed(at: now)
-        guard spent >= 1 else { return [] }
-        return [.recorded(SessionRecord(mode: mode, seconds: spent, completed: false, endedAt: now))]
+        guard spent >= 1 else { return ([], false) }
+        let counted = mode == .focus && settings.countPartialSessions && totalDuration > 0
+            && spent / totalDuration >= Double(settings.partialThresholdPercent) / 100
+        if counted { completedInSet += 1 }
+        return ([.recorded(SessionRecord(mode: mode, seconds: spent, completed: counted, endedAt: now, task: taskForRecord(mode)))], counted)
     }
 }

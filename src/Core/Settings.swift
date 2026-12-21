@@ -32,6 +32,13 @@ public struct TimerSettings: Codable, Equatable, Sendable {
     public var durations = TimerDurations()
     public var autoStartBreaks = true
     public var autoStartFocus = false
+    /// An interrupted focus session counts as completed once this share of it has passed.
+    public var countPartialSessions = false
+    public var partialThresholdPercent = 80
+    /// Seconds before the end of a focus session at which the widget starts to warn (0 = off).
+    public var warnBeforeEndSeconds = 60
+    public var warnSound = false
+    public static let warnChoices = [0, 30, 60, 120]
     public init() {}
     public init(durations: TimerDurations, autoStartBreaks: Bool = true, autoStartFocus: Bool = false) {
         self.durations = durations; self.autoStartBreaks = autoStartBreaks; self.autoStartFocus = autoStartFocus
@@ -41,8 +48,13 @@ public struct TimerSettings: Codable, Equatable, Sendable {
         durations = c.value(.durations, TimerDurations())
         autoStartBreaks = c.value(.autoStartBreaks, true)
         autoStartFocus = c.value(.autoStartFocus, false)
+        countPartialSessions = c.value(.countPartialSessions, false)
+        partialThresholdPercent = min(95, max(50, c.value(.partialThresholdPercent, 80)))
+        let w = c.value(.warnBeforeEndSeconds, 60)
+        warnBeforeEndSeconds = TimerSettings.warnChoices.contains(w) ? w : 60
+        warnSound = c.value(.warnSound, false)
     }
-    enum K: String, CodingKey { case durations, autoStartBreaks, autoStartFocus }
+    enum K: String, CodingKey { case durations, autoStartBreaks, autoStartFocus, countPartialSessions, partialThresholdPercent, warnBeforeEndSeconds, warnSound }
 }
 
 public struct SoundSettings: Codable, Equatable, Sendable {
@@ -220,6 +232,24 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var activePresetID: UUID? = Preset.builtins[0].id
     public var dailyGoalMinutes = 120
     public var language = "bg"
+    /// What I am working on now (shown in the widget, stored with each focus session) and the last few tasks.
+    public var currentTask = ""
+    public var recentTasks: [String] = []
+    public static let maxTaskLength = 60
+    public static let maxRecentTasks = 8
+    /// Trims, collapses whitespace and limits the length of a task name.
+    public static func normalizeTask(_ s: String) -> String {
+        let t = s.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
+        return String(t.prefix(maxTaskLength)).trimmingCharacters(in: .whitespaces)
+    }
+    /// Moves `task` to the front of the recent list (case-insensitive, no duplicates).
+    public mutating func remember(task: String) {
+        let t = AppSettings.normalizeTask(task)
+        guard !t.isEmpty else { return }
+        recentTasks.removeAll { $0.caseInsensitiveCompare(t) == .orderedSame }
+        recentTasks.insert(t, at: 0)
+        if recentTasks.count > AppSettings.maxRecentTasks { recentTasks.removeLast(recentTasks.count - AppSettings.maxRecentTasks) }
+    }
     public init() {}
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
@@ -233,8 +263,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
         activePresetID = (try? c.decodeIfPresent(UUID.self, forKey: .activePresetID)) ?? nil
         dailyGoalMinutes = min(1440, max(1, c.value(.dailyGoalMinutes, 120)))
         language = c.value(.language, "bg")
+        currentTask = AppSettings.normalizeTask(c.value(.currentTask, ""))
+        recentTasks = Array(c.value(.recentTasks, [String]()).map(AppSettings.normalizeTask).filter { !$0.isEmpty }.prefix(AppSettings.maxRecentTasks))
     }
-    enum K: String, CodingKey { case timer, sounds, appearance, window, hotkeys, customPresets, activePresetID, dailyGoalMinutes, language }
+    enum K: String, CodingKey { case timer, sounds, appearance, window, hotkeys, customPresets, activePresetID, dailyGoalMinutes, language, currentTask, recentTasks }
     public func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: K.self)
         try c.encode(timer, forKey: .timer); try c.encode(sounds, forKey: .sounds)
@@ -245,6 +277,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encode(customPresets, forKey: .customPresets)
         try c.encodeIfPresent(activePresetID, forKey: .activePresetID)
         try c.encode(dailyGoalMinutes, forKey: .dailyGoalMinutes); try c.encode(language, forKey: .language)
+        try c.encode(currentTask, forKey: .currentTask); try c.encode(recentTasks, forKey: .recentTasks)
     }
     public var allPresets: [Preset] { Preset.builtins + customPresets }
     public func preset(id: UUID?) -> Preset? { allPresets.first { $0.id == id } }

@@ -137,3 +137,56 @@ import Foundation
         #expect(StatsStore(fileURL: url, calendar: cal).days.isEmpty)
     }
 }
+
+@Suite struct TaskTests {
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; c.firstWeekday = 2; return c }
+    private func day(_ d: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 3, day: d, hour: 12))! }
+    private func rec(_ min: Double, _ task: String?, _ d: Int, mode: SessionMode = .focus) -> SessionRecord {
+        SessionRecord(mode: mode, seconds: min * 60, completed: true, endedAt: day(d), task: task)
+    }
+
+    @Test func totalsPerTaskIncludeUntaggedTime() {
+        let s = StatsStore(fileURL: nil, calendar: cal)
+        s.record(rec(25, "Сайт", 10)); s.record(rec(25, "Сайт", 11)); s.record(rec(25, "Имейли", 11)); s.record(rec(10, nil, 11))
+        s.record(rec(5, "Сайт", 11, mode: .shortBreak))          // breaks are never attributed
+        let t = s.taskTotals(days: 7, endingAt: day(12))
+        #expect(t.map(\.name) == ["Сайт", "Имейли", nil])
+        #expect(t[0].seconds == 3000 && t[1].seconds == 1500 && t[2].seconds == 600)
+    }
+
+    @Test func oldStatsFilesWithoutTasksStillLoad() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ff-old-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(#"{"2026-03-10":{"focusSeconds":1500,"breakSeconds":300,"completedSessions":1}}"#.utf8).write(to: url)
+        let s = StatsStore(fileURL: url, calendar: cal)
+        #expect(s.stats(for: day(10)).completedSessions == 1 && s.stats(for: day(10)).tasks.isEmpty)
+    }
+
+    @Test func taskCsvQuotesAndKeepsUntaggedRow() {
+        let s = StatsStore(fileURL: nil, calendar: cal)
+        s.record(rec(30, "Клиент, \"А\"", 10)); s.record(rec(15, nil, 10))
+        let csv = s.csvByTask()
+        #expect(csv.hasPrefix("date,task,focus_minutes\n"))
+        #expect(csv.contains("10-03-2026,\"Клиент, \"\"А\"\"\",30.0"))
+        #expect(csv.contains("10-03-2026,,15.0"))
+    }
+
+    @Test func taskNamesAreNormalisedAndRecentsDeduplicated() {
+        #expect(AppSettings.normalizeTask("  Сайт   на \n клиент ") == "Сайт на клиент")
+        #expect(AppSettings.normalizeTask(String(repeating: "а", count: 200)).count == 60)
+        var s = AppSettings()
+        for t in ["A", "B", "a", "C"] { s.remember(task: t) }
+        #expect(s.recentTasks == ["C", "a", "B"])
+        for i in 0..<20 { s.remember(task: "T\(i)") }
+        #expect(s.recentTasks.count == 8 && s.recentTasks[0] == "T19")
+    }
+
+    @Test func newSettingsDecodeFromOldJson() throws {
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"timer":{"autoStartBreaks":false}}"#.utf8))
+        #expect(!s.timer.countPartialSessions && s.timer.partialThresholdPercent == 80 && s.timer.warnBeforeEndSeconds == 60)
+        #expect(s.currentTask.isEmpty && s.recentTasks.isEmpty)
+        var bad = TimerSettings(); bad.warnBeforeEndSeconds = 45
+        let back = try JSONDecoder().decode(TimerSettings.self, from: JSONEncoder().encode(bad))
+        #expect(back.warnBeforeEndSeconds == 60)       // unknown value falls back
+    }
+}
