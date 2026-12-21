@@ -122,6 +122,7 @@ struct MinutesField: View {
 
 struct TimerSettingsView: View {
     @EnvironmentObject var store: SettingsStore
+    @EnvironmentObject var vm: TimerViewModel
     var body: some View {
         SettingsPage(title: L("settings.section.timer"), subtitle: L("timer.subtitle")) {
             Section(L("timer.durations")) {
@@ -133,6 +134,31 @@ struct TimerSettingsView: View {
             Section(L("timer.automation")) {
                 Toggle(L("timer.autoBreaks"), isOn: $store.settings.timer.autoStartBreaks)
                 Toggle(L("timer.autoFocus"), isOn: $store.settings.timer.autoStartFocus)
+            }
+            Section(L("timer.task")) {
+                TextField(L("timer.task.field"), text: $store.settings.currentTask, prompt: Text(L("task.placeholder")))
+                    .onSubmit { vm.selectTask(store.settings.currentTask) }
+                Text(L("timer.task.hint")).font(.caption).foregroundStyle(.secondary)
+            }
+            Section(L("timer.partial.section")) {
+                Toggle(L("timer.partial"), isOn: $store.settings.timer.countPartialSessions)
+                if store.settings.timer.countPartialSessions {
+                    Stepper(value: $store.settings.timer.partialThresholdPercent, in: 50...95, step: 5) {
+                        LabeledContent(L("timer.partial.threshold")) {
+                            Text("\(store.settings.timer.partialThresholdPercent) %").monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Text(L("timer.partial.hint")).font(.caption).foregroundStyle(.secondary)
+            }
+            Section(L("timer.warn.section")) {
+                Picker(L("timer.warn"), selection: $store.settings.timer.warnBeforeEndSeconds) {
+                    ForEach(TimerSettings.warnChoices, id: \.self) { Text(L($0 == 0 ? "timer.warn.off" : "timer.warn.\($0)")).tag($0) }
+                }
+                if store.settings.timer.warnBeforeEndSeconds > 0 {
+                    Toggle(L("timer.warnSound"), isOn: $store.settings.timer.warnSound)
+                }
+                Text(L("timer.warn.hint")).font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Text(L("timer.sleepNote")).font(.caption).foregroundStyle(.secondary)

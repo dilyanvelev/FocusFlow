@@ -16,6 +16,8 @@ final class TimerViewModel: ObservableObject {
         var progress = 0.0
         var completedInSet = 0
         var cycles = 4
+        /// The end of a focus session is near (see Settings > Timer): the widget pulses.
+        var warning = false
         var isRunning: Bool { status == .running }
     }
 
@@ -49,7 +51,13 @@ final class TimerViewModel: ObservableObject {
             guard let self else { return }
             self.engine.settings = t
             self.publish()
+            self.syncWarning()
         }.store(in: &cancellables)
+        // The task attached to focus sessions
+        settings.$settings.map(\.currentTask).removeDuplicates().sink { [weak self] t in
+            self?.engine.task = AppSettings.normalizeTask(t)
+        }.store(in: &cancellables)
+        engine.task = AppSettings.normalizeTask(settings.settings.currentTask)
         // Anything that changes what should be audible
         settings.$settings.map(\.sounds).removeDuplicates().sink { [weak self] s in
             self?.audio.apply(s)
@@ -62,8 +70,25 @@ final class TimerViewModel: ObservableObject {
 
     func startPause() {
         engine.toggle(now: now())
-        if engine.status == .running { notifier.requestAuthorizationIfNeeded() }
+        if engine.status == .running {
+            notifier.requestAuthorizationIfNeeded()
+            if engine.mode == .focus { remember(task: settings.settings.currentTask) }
+        }
         changed()
+    }
+
+    // MARK: Task
+
+    /// Sets what I am working on ("" = nothing). Applies to the focus session in progress and the following ones.
+    func selectTask(_ name: String) {
+        let t = AppSettings.normalizeTask(name)
+        settings.settings.currentTask = t
+        remember(task: t)
+    }
+    private func remember(task: String) {
+        var s = settings.settings
+        s.remember(task: task)
+        if s.recentTasks != settings.settings.recentTasks { settings.settings.recentTasks = s.recentTasks }
     }
     func reset() { handle(engine.reset(now: now())); changed() }
     func skip() { handle(engine.skip(now: now())); changed() }
@@ -93,6 +118,7 @@ final class TimerViewModel: ObservableObject {
         scheduleTick()
         syncAudio()
         syncTailFade()
+        syncWarning()
         onChange?()
     }
 
@@ -114,8 +140,26 @@ final class TimerViewModel: ObservableObject {
         let rem = engine.remaining(at: n)
         let snap = Snapshot(mode: engine.mode, status: engine.status, remainingSeconds: Int(rem.rounded(.up)),
                             totalSeconds: Int(engine.totalDuration.rounded()), progress: engine.progress(at: n),
-                            completedInSet: engine.completedInSet, cycles: engine.cycles)
+                            completedInSet: engine.completedInSet, cycles: engine.cycles,
+                            warning: isWarning(rem))
         if snap != snapshot { snapshot = snap }
+    }
+
+    /// Last `warnBeforeEndSeconds` of a running focus session (not for sessions shorter than three times that).
+    private func isWarning(_ rem: TimeInterval) -> Bool {
+        let w = Double(settings.settings.timer.warnBeforeEndSeconds)
+        return w > 0 && engine.status == .running && engine.mode == .focus
+            && engine.totalDuration >= 3 * w && rem <= w && rem > 0
+    }
+    private var warned = false
+    private func syncWarning() {
+        let t = settings.settings.timer
+        let rem = engine.remaining(at: now())
+        if snapshot.warning {
+            if !warned { warned = true; if t.warnSound { audio.playNotification("crystalChime") } }
+        } else if engine.status == .idle || rem > Double(t.warnBeforeEndSeconds) {
+            warned = false
+        }
     }
 
     private func scheduleTick() {

@@ -202,3 +202,18 @@ struct SoundPicker: View {
         }
     }
 }
+
+/// Gentle pulse used on the time display during the last seconds of a focus session.
+struct WarnPulse: ViewModifier {
+    let active: Bool
+    @State private var dim = false
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(active ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.foreground))
+            .opacity(dim ? 0.45 : 1)
+            .animation(active ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true) : .default, value: dim)
+            .onAppear { dim = active }
+            .onChange(of: active) { _, now in dim = now }
+    }
+}
+extension View { func warnPulse(_ active: Bool) -> some View { modifier(WarnPulse(active: active)) } }

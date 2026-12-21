@@ -73,6 +73,24 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let sizeItem = NSMenuItem(title: L("menu.size"), action: nil, keyEquivalent: ""); sizeItem.submenu = sizeMenu
         menu.addItem(sizeItem)
 
+        let taskMenu = NSMenu()
+        let cur = store.settings.currentTask
+        for t in store.settings.recentTasks {
+            let it = NSMenuItem(title: t, action: #selector(selectTask(_:)), keyEquivalent: "")
+            it.target = self; it.representedObject = t; it.state = t.caseInsensitiveCompare(cur) == .orderedSame ? .on : .off
+            taskMenu.addItem(it)
+        }
+        if !store.settings.recentTasks.isEmpty { taskMenu.addItem(.separator()) }
+        let newTask = NSMenuItem(title: L("task.new"), action: #selector(newTask), keyEquivalent: ""); newTask.target = self
+        taskMenu.addItem(newTask)
+        if !cur.isEmpty {
+            let none = NSMenuItem(title: L("task.none"), action: #selector(clearTask), keyEquivalent: ""); none.target = self
+            taskMenu.addItem(none)
+        }
+        let taskItem = NSMenuItem(title: cur.isEmpty ? L("menu.task") : "\(L("menu.task")): \(cur)", action: nil, keyEquivalent: "")
+        taskItem.submenu = taskMenu
+        menu.addItem(taskItem)
+
         let presetMenu = NSMenu()
         for p in store.settings.allPresets {
             let it = NSMenuItem(title: p.name, action: #selector(applyPreset(_:)), keyEquivalent: "")
@@ -111,6 +129,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func applyPreset(_ s: NSMenuItem) {
         if let r = s.representedObject as? String, let id = UUID(uuidString: r), let p = store.settings.preset(id: id) { store.apply(preset: p) }
     }
+    @objc private func selectTask(_ s: NSMenuItem) { if let t = s.representedObject as? String { vm.selectTask(t) } }
+    @objc private func newTask() { actions.promptTask() }
+    @objc private func clearTask() { vm.selectTask("") }
     @objc private func toggleWidget() { toggleVisibility() }
     @objc private func toggleTop() { store.settings.window.alwaysOnTop.toggle() }
     @objc private func toggleLock() { store.settings.window.locked.toggle() }

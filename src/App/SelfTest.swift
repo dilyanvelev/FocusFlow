@@ -45,6 +45,7 @@ final class SelfTest {
         await audioChecks()
         await hotkeyChecks()
         await tailFadeChecks()
+        await sessionFeatureChecks()
         await uninstallChecks()
         await snapshots()
         await persistenceWrite()   // last: the restart check compares against exactly these values
@@ -388,6 +389,65 @@ final class SelfTest {
         _ = await waitUntil(15) { vm.snapshot.status == .idle }
         check("loops stop after the session ends", await waitUntil(4) { !a.isPlaying(.ambient) }, "playing=\(a.isPlaying(.ambient))")
         vm.reset(); s.settings.sounds.ambientSound = SoundCatalog.none
+    }
+
+    private func sessionFeatureChecks() async {
+        print("— task, partial sessions, end warning")
+        let vm = c.vm!, s = c.store
+        s.settings.timer.autoStartBreaks = false; s.settings.timer.autoStartFocus = false
+        s.settings.window.notificationsEnabled = false
+        s.settings.sounds.focusEndSound = SoundCatalog.none; s.settings.sounds.ambientSound = SoundCatalog.none
+        func session(_ seconds: Int) {
+            vm.reset(); vm.setMode(.focus); vm.resetCycles()
+            vm.debugAdjustSeconds(-1_000_000); vm.debugAdjustSeconds(Double(seconds - 1))
+        }
+
+        // End warning: last 3 s of a 12 s session (the setting accepts any value in memory; the UI offers 30/60/120).
+        s.settings.timer.warnBeforeEndSeconds = 3; s.settings.timer.warnSound = false
+        session(12)
+        check("12 s session prepared", vm.snapshot.remainingSeconds == 12)
+        vm.startPause()
+        _ = await waitUntil(4) { vm.snapshot.remainingSeconds <= 10 }
+        check("no warning early in the session", !vm.snapshot.warning)
+        check("warning in the last seconds", await waitUntil(12) { vm.snapshot.warning }, "remaining=\(vm.snapshot.remainingSeconds)")
+        vm.startPause()
+        check("no warning while paused", await waitUntil(2) { !vm.snapshot.warning })
+        vm.adjust(minutes: 5); vm.startPause()
+        check("warning clears when time is added", await waitUntil(2) { !vm.snapshot.warning })
+        session(8)
+        s.settings.timer.warnBeforeEndSeconds = 3
+        vm.startPause(); _ = await wait(1.2)
+        check("no warning for sessions shorter than 3x the warning time", !vm.snapshot.warning, "total=\(vm.snapshot.totalSeconds)")
+        vm.reset()
+        s.settings.timer.warnBeforeEndSeconds = 60
+
+        // Task is stored with the focus time.
+        vm.selectTask("  Селфтест   задача ")
+        check("task is normalised and remembered", s.settings.currentTask == "Селфтест задача" && s.settings.recentTasks.first == "Селфтест задача",
+              "task=\(s.settings.currentTask) recents=\(s.settings.recentTasks)")
+        let before = vm.stats.taskTotals(days: 1, endingAt: Date()).first { $0.name == "Селфтест задача" }?.seconds ?? 0
+        session(5); vm.startPause()
+        check("5 s session with a task completes", await waitUntil(9) { vm.snapshot.status == .idle && vm.snapshot.mode == .shortBreak })
+        let after = vm.stats.taskTotals(days: 1, endingAt: Date()).first { $0.name == "Селфтест задача" }?.seconds ?? 0
+        check("focus time is attributed to the task", after - before >= 4.5 && after - before <= 5.5, "delta=\(after - before)")
+        vm.selectTask("")
+        check("clearing the task", s.settings.currentTask.isEmpty && s.settings.recentTasks.contains("Селфтест задача"))
+
+        // Partial sessions.
+        s.settings.timer.countPartialSessions = true; s.settings.timer.partialThresholdPercent = 50
+        session(12); vm.startPause()
+        _ = await waitUntil(10) { vm.snapshot.remainingSeconds <= 4 }
+        let sessionsBefore = vm.stats.stats(for: Date()).completedSessions
+        vm.skip()
+        check("skipping past the threshold counts as completed", vm.stats.stats(for: Date()).completedSessions == sessionsBefore + 1
+              && vm.snapshot.completedInSet == 1, "completed=\(vm.stats.stats(for: Date()).completedSessions) vs \(sessionsBefore), set=\(vm.snapshot.completedInSet)")
+        vm.reset(); session(12); vm.startPause()
+        _ = await wait(1.5)
+        let b2 = vm.stats.stats(for: Date()).completedSessions
+        vm.skip()
+        check("skipping before the threshold does not", vm.stats.stats(for: Date()).completedSessions == b2 && vm.snapshot.completedInSet == 0)
+        s.settings.timer.countPartialSessions = false; s.settings.timer.partialThresholdPercent = 80
+        vm.reset(); vm.setMode(.focus); vm.resetCycles()
     }
 
     private func uninstallChecks() async {

@@ -45,6 +45,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         actions.openSettings = { [weak self] section in self?.showSettings(section) }
         actions.setSize = { [weak self] size in self?.store.settings.appearance.size = size }
         actions.quit = { NSApp.terminate(nil) }
+        actions.promptTask = { [weak self] in self?.askForTask() }
 
         wireSettings()
         wireHotkeys()
@@ -153,5 +154,23 @@ extension EnvironmentValues {
     var statsStore: StatsStore? {
         get { self[StatsStoreKey.self] }
         set { self[StatsStoreKey.self] = newValue }
+    }
+}
+
+extension AppController {
+    /// Small modal dialog with a text field; the widget panel cannot take keyboard input.
+    func askForTask() {
+        let alert = NSAlert()
+        alert.messageText = L("task.prompt.title")
+        alert.informativeText = L("task.prompt.message")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = store.settings.currentTask
+        field.placeholderString = L("task.placeholder")
+        alert.accessoryView = field
+        alert.addButton(withTitle: L("task.prompt.ok"))
+        alert.addButton(withTitle: L("action.cancel"))
+        alert.window.initialFirstResponder = field
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn { vm.selectTask(field.stringValue) }
     }
 }

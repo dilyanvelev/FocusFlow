@@ -70,6 +70,24 @@ struct StatsSettingsView: View {
                     .frame(height: 190)
                     .accessibilityLabel(L("stats.chart"))
                 }
+                Section(L("stats.tasks")) {
+                    let totals = stats.taskTotals(days: range, endingAt: now)
+                    if totals.isEmpty || totals.allSatisfy({ $0.name == nil }) {
+                        Text(L("stats.tasks.empty")).font(.callout).foregroundStyle(.secondary)
+                    } else {
+                        let top = Array(totals.prefix(10))
+                        Chart(top, id: \.name) { item in
+                            BarMark(x: .value("Min", item.seconds / 60), y: .value("Task", item.name ?? L("stats.tasks.none")))
+                                .foregroundStyle(item.name == nil ? Color.gray.opacity(0.5) : Color(hex: store.settings.appearance.focusColor))
+                                .cornerRadius(3)
+                                .annotation(position: .trailing) { Text(Fmt.duration(item.seconds)).font(.caption2).foregroundStyle(.secondary) }
+                        }
+                        .chartYAxis { AxisMarks { _ in AxisValueLabel().font(.caption) } }
+                        .chartXAxis(.hidden)
+                        .frame(height: CGFloat(top.count) * 28 + 8)
+                        .accessibilityLabel(L("stats.tasks"))
+                    }
+                }
                 Section(L("stats.totals")) {
                     LabeledContent(L("stats.thisWeek")) { Text("\(Fmt.duration(week.focusSeconds)) · \(L("stats.today.sessions", week.completedSessions))") }
                     LabeledContent(L("stats.thisMonth")) { Text("\(Fmt.duration(month.focusSeconds)) · \(L("stats.today.sessions", month.completedSessions))") }
@@ -77,6 +95,7 @@ struct StatsSettingsView: View {
                 Section(L("stats.data")) {
                     HStack {
                         Button(L("stats.export"), action: { export(stats) })
+                        Button(L("stats.exportTasks"), action: { export(stats, byTask: true) })
                         Button(L("stats.reset"), role: .destructive) { confirmReset = true }
                     }
                     if let exportMessage { Text(exportMessage).font(.caption).foregroundStyle(.secondary) }
@@ -92,13 +111,13 @@ struct StatsSettingsView: View {
         } message: { Text(L("stats.reset.message")) }
     }
 
-    private func export(_ stats: StatsStore) {
+    private func export(_ stats: StatsStore, byTask: Bool = false) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "FocusFlow stats \(Fmt.date(Date())).csv"
+        panel.nameFieldStringValue = "FocusFlow \(byTask ? "tasks" : "stats") \(Fmt.date(Date())).csv"
         panel.allowedContentTypes = [.commaSeparatedText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try stats.csv(dailyGoalMinutes: store.settings.dailyGoalMinutes).write(to: url, atomically: true, encoding: .utf8)
+            try (byTask ? stats.csvByTask() : stats.csv(dailyGoalMinutes: store.settings.dailyGoalMinutes)).write(to: url, atomically: true, encoding: .utf8)
             exportMessage = L("stats.export.done", url.lastPathComponent)
         } catch { exportMessage = L("stats.export.failed", error.localizedDescription) }
     }

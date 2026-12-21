@@ -54,6 +54,7 @@ struct MiniView: View {
                 Text(Fmt.clock(s.remainingSeconds))
                     .font(.system(size: 17, weight: .semibold)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.7)
+                    .warnPulse(s.warning)
                 Spacer(minLength: 0)
                 if vm.isHovering {
                     HStack(spacing: 0) {
@@ -99,6 +100,7 @@ struct CompactView: View {
             }
             Text(Fmt.clock(s.remainingSeconds))
                 .font(.system(size: 38, weight: .semibold)).monospacedDigit()
+                .warnPulse(s.warning)
                 .frame(maxWidth: .infinity).frame(height: 44)
             LinearProgress(progress: s.progress, accent: accent, height: 3, animated: s.isRunning)
                 .padding(.horizontal, 4)
@@ -128,21 +130,22 @@ struct FullView: View {
         let p = Palette.forScheme(scheme)
         let goal = Double(store.settings.dailyGoalMinutes * 60)
         ZStack {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 ModePicker(current: s.mode, appearance: a) { vm.setMode($0) }
+                TaskMenu()
                 ZStack {
                     RingProgress(progress: s.progress, accent: accent, lineWidth: 9, animated: s.isRunning)
                     VStack(spacing: 4) {
                         Text(Fmt.clock(s.remainingSeconds))
                             .font(.system(size: 42, weight: .semibold)).monospacedDigit()
+                            .warnPulse(s.warning)
                         Text(s.mode.title).font(.system(size: 12, weight: .medium)).foregroundStyle(accent)
                         CycleDots(completed: s.completedInSet, total: s.cycles, accent: accent, currentIsFocus: s.mode == .focus && s.isRunning)
                         Text(L("cycle.label", min(s.completedInSet + 1, s.cycles), s.cycles))
                             .font(.system(size: 10)).foregroundStyle(p.secondaryText)
                     }
                 }
-                .frame(width: 164, height: 164)
-                .padding(.top, 2)
+                .frame(width: 148, height: 148)
                 HStack(spacing: 14) {
                     IconButton(symbol: "minus", help: L("action.minus5"), size: 28, fontSize: 12) { vm.adjust(minutes: -5) }
                     IconButton(symbol: "arrow.counterclockwise", help: L("action.reset"), size: 32, fontSize: 14) { vm.reset() }
@@ -173,13 +176,49 @@ struct FullView: View {
                     IconButton(symbol: "gearshape", help: L("action.settings")) { actions.openSettings(nil) }
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+            .padding(.horizontal, 16).padding(.top, 11).padding(.bottom, 8)
 
             if vm.overlay != .none {
                 QuickPanel().transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.easeInOut(duration: 0.2), value: vm.overlay)
+    }
+}
+
+/// "What am I working on": a menu of recent tasks (the widget never takes keyboard focus, so new names are typed in a dialog).
+struct TaskMenu: View {
+    @EnvironmentObject var vm: TimerViewModel
+    @EnvironmentObject var store: SettingsStore
+    @EnvironmentObject var actions: AppActions
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let current = store.settings.currentTask
+        let p = Palette.forScheme(scheme)
+        Menu {
+            ForEach(store.settings.recentTasks, id: \.self) { t in
+                Button { vm.selectTask(t) } label: {
+                    if t.caseInsensitiveCompare(current) == .orderedSame { Label(t, systemImage: "checkmark") } else { Text(t) }
+                }
+            }
+            if !store.settings.recentTasks.isEmpty { Divider() }
+            Button(L("task.new")) { actions.promptTask() }
+            if !current.isEmpty { Button(L("task.none")) { vm.selectTask("") } }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "tag").font(.system(size: 10))
+                Text(current.isEmpty ? L("task.placeholder") : current)
+                    .font(.system(size: 11, weight: current.isEmpty ? .regular : .medium)).lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8))
+            }
+            .foregroundStyle(current.isEmpty ? p.secondaryText : p.text)
+            .padding(.horizontal, 9).frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(p.text.opacity(0.07)))
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).buttonStyle(.plain)
+        .help(L("task.help"))
     }
 }
 

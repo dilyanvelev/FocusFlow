@@ -7,6 +7,8 @@ final class AppActions: ObservableObject {
     var openSettings: (SettingsSection?) -> Void = { _ in }
     var setSize: (WidgetSize) -> Void = { _ in }
     var quit: () -> Void = {}
+    /// Asks what I am working on in a small dialog (the widget itself never takes keyboard focus).
+    var promptTask: () -> Void = {}
     /// Messages shown in Settings when macOS or the audio system refuses something.
     @Published var loginItemMessage: String?
     @Published var soundMessage: String?
