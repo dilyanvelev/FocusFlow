@@ -29,7 +29,7 @@ public enum AudioSynth {
         case "digitalTick": return tickLoop(digital: true)
         case "whiteNoise": return ambient(white)
         case "pinkNoise": return ambient(pink)
-        case "brownNoise": return ambient(brown)
+        case "brownNoise": return ambient(deepBrown, linear: true)
         case "rain": return ambient(rain)
         case "thunderstorm": return ambient(thunder)
         case "fireplace": return ambient(fire)
@@ -195,12 +195,12 @@ public enum AudioSynth {
 
     // MARK: Ambient loops
 
-    private static func ambient(_ gen: (Int, inout SplitMix) -> [Float]) -> Output {
+    private static func ambient(_ gen: (Int, inout SplitMix) -> [Float], linear: Bool = false) -> Output {
         let length = ambientLoopSeconds * Int(sr)
         let fade = 3 * Int(sr)
         var rng = SplitMix(seed: 1234)
         var raw = gen(length + fade, &rng)
-        DSP.normalizeRMS(&raw, to: 0.14)
+        if linear { DSP.normalizeRMSLinear(&raw, to: 0.14) } else { DSP.normalizeRMS(&raw, to: 0.14) }
         return Output(samples: DSP.makeLoop(raw, length: length, fade: fade), isLoop: true)
     }
 
@@ -226,6 +226,24 @@ public enum AudioSynth {
             y = (y + 0.02 * rng.bipolar()) / 1.02
             return hp.process(y * 3.5)
         }
+    }
+    /// "Deep" brown noise, tuned to the reference recording (octave-band levels relative to the plateau):
+    /// flat (equal energy per octave) from ~60 Hz to ~250 Hz, about -7 dB at 500 Hz, -20 dB at 1 kHz,
+    /// -40 dB at 2 kHz, and a soft bottom (-15 dB at 31 Hz). Built from pink noise through a 3rd-order
+    /// low-pass (450 Hz) and a 4th-order high-pass (56 + 40 Hz). Purely linear, so there is no hiss or distortion.
+    private static func deepBrown(_ n: Int, _ rng: inout SplitMix) -> [Float] {
+        let warm = Int(sr)   // discard filter start-up
+        let src = pink(n + warm, &rng)
+        var lpA = Biquad(.lowpass, freq: 450, q: 0.707, sampleRate: sr)
+        var lpB = OnePole(cutoff: 450, sampleRate: sr)
+        var hp = Biquad(.highpass, freq: 56, q: 0.9, sampleRate: sr)
+        var hp2 = Biquad(.highpass, freq: 40, q: 0.707, sampleRate: sr)
+        var out = [Float](repeating: 0, count: n)
+        for i in 0..<(n + warm) {
+            let v = hp2.process(hp.process(lpB.lowpass(lpA.process(src[i]))))
+            if i >= warm { out[i - warm] = v }
+        }
+        return out
     }
     private static func rainBed(_ n: Int, _ rng: inout SplitMix, density: Double, level: Float) -> [Float] {
         var out = [Float](repeating: 0, count: n)

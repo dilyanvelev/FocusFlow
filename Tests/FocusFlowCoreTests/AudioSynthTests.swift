@@ -38,6 +38,26 @@ import Foundation
         #expect(DSP.rms(seam) > DSP.rms(s) * 0.35 && DSP.rms(seam) < DSP.rms(s) * 2.5)
     }
 
+    /// Power of `s` at a single frequency (Goertzel), in dB.
+    private func level(_ s: [Float], _ f: Double) -> Double {
+        let w = 2 * Double.pi * f / 44100, c = 2 * cos(w)
+        var q1 = 0.0, q2 = 0.0
+        for x in s.prefix(44100 * 10) { let q0 = Double(x) + c * q1 - q2; q2 = q1; q1 = q0 }
+        return 10 * log10((q1 * q1 + q2 * q2 - c * q1 * q2) + 1e-20)
+    }
+
+    @Test func brownNoiseIsDeepAndDark() throws {
+        let s = try #require(AudioSynth.render("brownNoise")).samples
+        let ref = [100.0, 125, 160, 200].map { level(s, $0) }.reduce(0, +) / 4   // plateau
+        func rel(_ f: Double) -> Double { level(s, f) - ref }
+        #expect(abs(rel(63)) < 4)                       // flat low plateau
+        #expect(rel(500) < -3 && rel(500) > -13)        // knee
+        #expect(rel(1000) < -14 && rel(1000) > -28)     // steep roll-off
+        #expect(rel(4000) < -40)                        // clean top, no hiss
+        #expect(rel(30) < -6)                           // soft bottom
+        #expect(DSP.peak(s) < 0.96)                     // no clipping, no limiter distortion
+    }
+
     @Test func noneAndUnknownRenderNothing() {
         #expect(AudioSynth.render("none") == nil)
         #expect(AudioSynth.render("custom:x.mp3") == nil)

@@ -72,6 +72,13 @@ enum DSP {
         let g = target / r
         for i in s.indices { s[i] = tanhf(s[i] * g) }
     }
+    /// Scales to a target RMS without any nonlinearity (keeps very dark spectra clean); only reduces gain if peaks would clip.
+    static func normalizeRMSLinear(_ s: inout [Float], to target: Float, peakLimit: Float = 0.95) {
+        let r = rms(s), p = peak(s)
+        guard r > 1e-9, p > 1e-9 else { return }
+        let g = min(target / r, peakLimit / p)
+        for i in s.indices { s[i] *= g }
+    }
     /// Makes a seamless loop: `samples` holds `length + fade` samples; the tail is cross-faded into the head.
     static func makeLoop(_ samples: [Float], length: Int, fade: Int) -> [Float] {
         precondition(samples.count >= length + fade)
