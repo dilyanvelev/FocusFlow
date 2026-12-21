@@ -140,6 +140,24 @@ struct TimerSettingsView: View {
                     .onSubmit { vm.selectTask(store.settings.currentTask) }
                 Text(L("timer.task.hint")).font(.caption).foregroundStyle(.secondary)
             }
+            Section(L("timer.task.list")) {
+                if store.settings.recentTasks.isEmpty {
+                    Text(L("timer.task.list.empty")).font(.callout).foregroundStyle(.secondary)
+                } else {
+                    ForEach(store.settings.recentTasks, id: \.self) { t in
+                        HStack {
+                            Image(systemName: "tag").foregroundStyle(.secondary)
+                            Text(t).lineLimit(1)
+                            Spacer()
+                            Button(role: .destructive) { store.settings.forget(task: t) } label: { Image(systemName: "trash") }
+                                .buttonStyle(.borderless).help(L("timer.task.remove"))
+                                .accessibilityLabel(L("timer.task.remove"))
+                        }
+                    }
+                    Button(L("timer.task.clear"), role: .destructive) { store.settings.forgetAllTasks() }
+                }
+                Text(L("timer.task.list.hint")).font(.caption).foregroundStyle(.secondary)
+            }
             Section(L("timer.partial.section")) {
                 Toggle(L("timer.partial"), isOn: $store.settings.timer.countPartialSessions)
                 if store.settings.timer.countPartialSessions {

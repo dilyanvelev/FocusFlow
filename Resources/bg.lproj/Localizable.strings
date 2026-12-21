@@ -276,3 +276,10 @@
 "stats.tasks.none" = "Без задача";
 "stats.tasks.empty" = "Още няма сесии със задача за този период.";
 "stats.exportTasks" = "Експорт по задачи (CSV)…";
+
+/* Task list management */
+"timer.task.list" = "Запомнени задачи";
+"timer.task.list.empty" = "Още няма запомнени задачи.";
+"timer.task.remove" = "Премахни от списъка";
+"timer.task.clear" = "Изчисти списъка";
+"timer.task.list.hint" = "Премахването не пипа вече записаното време в статистиката.";

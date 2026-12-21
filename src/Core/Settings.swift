@@ -250,6 +250,14 @@ public struct AppSettings: Codable, Equatable, Sendable {
         recentTasks.insert(t, at: 0)
         if recentTasks.count > AppSettings.maxRecentTasks { recentTasks.removeLast(recentTasks.count - AppSettings.maxRecentTasks) }
     }
+    /// Removes a task from the recent list; if it is the current task, that is cleared too (otherwise starting
+    /// the next session would put it straight back). Time already recorded in the statistics is not touched.
+    public mutating func forget(task: String) {
+        let t = AppSettings.normalizeTask(task)
+        recentTasks.removeAll { $0.caseInsensitiveCompare(t) == .orderedSame }
+        if currentTask.caseInsensitiveCompare(t) == .orderedSame { currentTask = "" }
+    }
+    public mutating func forgetAllTasks() { recentTasks = []; currentTask = "" }
     public init() {}
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)

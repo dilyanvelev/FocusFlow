@@ -181,6 +181,18 @@ import Foundation
         #expect(s.recentTasks.count == 8 && s.recentTasks[0] == "T19")
     }
 
+    @Test func forgettingTasks() {
+        var s = AppSettings()
+        for t in ["A", "B", "C"] { s.remember(task: t) }
+        s.currentTask = "B"
+        s.forget(task: "a")                                  // case-insensitive
+        #expect(s.recentTasks == ["C", "B"] && s.currentTask == "B")
+        s.forget(task: "B")                                  // current task is cleared with it
+        #expect(s.recentTasks == ["C"] && s.currentTask.isEmpty)
+        s.currentTask = "C"; s.forgetAllTasks()
+        #expect(s.recentTasks.isEmpty && s.currentTask.isEmpty)
+    }
+
     @Test func newSettingsDecodeFromOldJson() throws {
         let s = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"timer":{"autoStartBreaks":false}}"#.utf8))
         #expect(!s.timer.countPartialSessions && s.timer.partialThresholdPercent == 80 && s.timer.warnBeforeEndSeconds == 60)
