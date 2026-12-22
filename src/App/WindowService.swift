@@ -110,6 +110,8 @@ final class WindowService: NSObject {
     }
 
     var isVisible: Bool { panel.isVisible }
+    /// The content covers the whole widget (used by the self-test).
+    var contentFillsPanel: Bool { host.convert(host.bounds, to: nil).equalTo(container.convert(container.bounds, to: nil)) }
     func show() { panel.orderFrontRegardless() }
     func hide() { panel.orderOut(nil) }
     func toggleVisibility() { isVisible ? hide() : show() }
@@ -148,6 +150,7 @@ final class WindowService: NSObject {
                 g.contentView = nil
                 g.isHidden = true
                 blur.isHidden = false
+                host.translatesAutoresizingMaskIntoConstraints = true   // the glass view turned it off; without it the content stops resizing
                 host.frame = container.bounds
                 host.autoresizingMask = [.width, .height]
                 container.addSubview(host)
