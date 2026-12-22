@@ -178,7 +178,9 @@ struct TimerSettingsView: View {
                 }
                 Text(L("timer.warn.hint")).font(.caption).foregroundStyle(.secondary)
             }
-            Section {
+            Section(L("timer.away.section")) {
+                Toggle(L("timer.away"), isOn: $store.settings.timer.pauseWhenAway)
+                Text(L("timer.away.hint")).font(.caption).foregroundStyle(.secondary)
                 Text(L("timer.sleepNote")).font(.caption).foregroundStyle(.secondary)
             }
         }

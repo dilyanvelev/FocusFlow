@@ -38,6 +38,8 @@ public struct TimerSettings: Codable, Equatable, Sendable {
     /// Seconds before the end of a focus session at which the widget starts to warn (0 = off).
     public var warnBeforeEndSeconds = 60
     public var warnSound = false
+    /// Pause a focus session while the screen is locked or the Mac sleeps, and ask how to go on afterwards.
+    public var pauseWhenAway = true
     public static let warnChoices = [0, 30, 60, 120]
     public init() {}
     public init(durations: TimerDurations, autoStartBreaks: Bool = true, autoStartFocus: Bool = false) {
@@ -53,8 +55,9 @@ public struct TimerSettings: Codable, Equatable, Sendable {
         let w = c.value(.warnBeforeEndSeconds, 60)
         warnBeforeEndSeconds = TimerSettings.warnChoices.contains(w) ? w : 60
         warnSound = c.value(.warnSound, false)
+        pauseWhenAway = c.value(.pauseWhenAway, true)
     }
-    enum K: String, CodingKey { case durations, autoStartBreaks, autoStartFocus, countPartialSessions, partialThresholdPercent, warnBeforeEndSeconds, warnSound }
+    enum K: String, CodingKey { case durations, autoStartBreaks, autoStartFocus, countPartialSessions, partialThresholdPercent, warnBeforeEndSeconds, warnSound, pauseWhenAway }
 }
 
 public struct SoundSettings: Codable, Equatable, Sendable {
@@ -71,6 +74,10 @@ public struct SoundSettings: Codable, Equatable, Sendable {
     public var longBreakEndSound = "zenBell"
     public var tickSound = "none"
     public var ambientSound = "none"
+    /// Second background sound, mixed with the first one, with its own volume.
+    public var ambient2Sound = "none"
+    public var ambient2Volume = 0.5
+    public var ambient2Muted = false
     public var ambientInBreaks = false
     public init() {}
     public init(from d: Decoder) throws {
@@ -85,12 +92,15 @@ public struct SoundSettings: Codable, Equatable, Sendable {
         tickSound = c.value(.tickSound, "none"); ambientSound = c.value(.ambientSound, "none")
         // White and pink noise were removed: saved settings and presets that use them get the closest sound left.
         if ["whiteNoise", "pinkNoise"].contains(ambientSound) { ambientSound = "brownNoise" }
+        ambient2Sound = c.value(.ambient2Sound, "none"); ambient2Volume = c.value(.ambient2Volume, 0.5)
+        ambient2Muted = c.value(.ambient2Muted, false)
         ambientInBreaks = c.value(.ambientInBreaks, false)
     }
     enum K: String, CodingKey {
         case masterVolume, notificationVolume, tickVolume, ambientVolume
         case masterMuted, notificationMuted, tickMuted, ambientMuted
         case focusEndSound, shortBreakEndSound, longBreakEndSound, tickSound, ambientSound, ambientInBreaks
+        case ambient2Sound, ambient2Volume, ambient2Muted
     }
     /// Sound played when the given session ends.
     public func endSound(for mode: SessionMode) -> String {
@@ -106,6 +116,7 @@ public struct SoundSettings: Codable, Equatable, Sendable {
         case .notification: return notificationMuted ? 0 : notificationVolume
         case .tick: return tickMuted ? 0 : tickVolume
         case .ambient: return ambientMuted ? 0 : ambientVolume
+        case .ambient2: return ambient2Muted ? 0 : ambient2Volume
         }
     }
     public var masterGain: Double { masterMuted ? 0 : masterVolume }

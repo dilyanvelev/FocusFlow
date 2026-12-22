@@ -145,6 +145,20 @@ private func engine(focus: Int = 25, short: Int = 5, long: Int = 15, cycles: Int
         #expect(p.remaining(at: at(20)) == 1490)
     }
 
+    /// "Count the time away": resuming from the moment of the pause is the same as never having paused.
+    @Test func resumingFromAPastMomentCountsTheGap() {
+        var e = engine()
+        e.start(now: t0); e.pause(now: at(600))
+        e.start(now: at(600))
+        #expect(e.tick(now: at(900)).isEmpty && e.remaining(at: at(900)) == 600)
+
+        var over = engine(autoBreak: false)
+        over.start(now: t0); over.pause(now: at(600)); over.start(now: at(600))
+        let events = over.tick(now: at(9000))
+        #expect(events.first == .recorded(SessionRecord(mode: .focus, seconds: 1500, completed: true, endedAt: at(1500))))
+        #expect(over.mode == .shortBreak && over.status == .idle)
+    }
+
     @Test func settingsChangeAppliesWhenIdleOnly() {
         var e = engine()
         var s = e.settings; s.durations.focus = 50

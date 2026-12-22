@@ -70,6 +70,20 @@ import Foundation
         #expect(!SoundCatalog.ambient.contains("whiteNoise") && !SoundCatalog.ambient.contains("pinkNoise"))
     }
 
+    @Test func awayPauseAndSecondAmbientLoadFromOldAndNewSettings() throws {
+        let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"timer":{"warnSound":true},"sounds":{"ambientSound":"rain"}}"#.utf8))
+        #expect(old.timer.pauseWhenAway && old.timer.warnSound)
+        #expect(old.sounds.ambientSound == "rain" && old.sounds.ambient2Sound == "none")
+
+        var s = AppSettings()
+        s.timer.pauseWhenAway = false
+        s.sounds.ambient2Sound = "fireplace"; s.sounds.ambient2Volume = 0.3
+        #expect(s.sounds.gain(.ambient2) == 0.3 && s.sounds.gain(.ambient) == 0.5)
+        s.sounds.ambient2Muted = true
+        #expect(s.sounds.gain(.ambient2) == 0 && s.sounds.gain(.ambient) == 0.5)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s)) == s)
+    }
+
     @Test func channelGainsAreIndependent() {
         var s = SoundSettings()
         s.notificationVolume = 0.2; s.tickVolume = 0.7; s.ambientVolume = 1; s.tickMuted = true

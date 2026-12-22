@@ -12,6 +12,9 @@ struct SoundSettingsForm: View {
             VolumeRow(title: L("mixer.notifications"), symbol: "bell.fill", volume: $sounds.notificationVolume, muted: $sounds.notificationMuted)
             VolumeRow(title: L("mixer.tick"), symbol: "metronome.fill", volume: $sounds.tickVolume, muted: $sounds.tickMuted)
             VolumeRow(title: L("mixer.ambient"), symbol: "leaf.fill", volume: $sounds.ambientVolume, muted: $sounds.ambientMuted)
+            if sounds.ambient2Sound != SoundCatalog.none {
+                VolumeRow(title: L("mixer.ambient2"), symbol: "leaf", volume: $sounds.ambient2Volume, muted: $sounds.ambient2Muted)
+            }
             Text(L("mixer.note")).font(.caption).foregroundStyle(.secondary)
         }
         Section(L("sounds.notifications")) {
@@ -25,6 +28,8 @@ struct SoundSettingsForm: View {
         }
         Section(L("sounds.ambient.title")) {
             LabeledContent(L("sounds.ambient")) { SoundPicker(kind: .ambient, selection: $sounds.ambientSound) }
+            LabeledContent(L("sounds.ambient2")) { SoundPicker(kind: .ambient2, selection: $sounds.ambient2Sound) }
+            Text(L("sounds.ambient2.hint")).font(.caption).foregroundStyle(.secondary)
             Toggle(L("sounds.ambientInBreaks"), isOn: $sounds.ambientInBreaks)
         }
     }
@@ -82,6 +87,7 @@ struct SoundsSettingsView: View {
             if s.longBreakEndSound == id { s.longBreakEndSound = SoundCatalog.none }
             if s.tickSound == id { s.tickSound = SoundCatalog.none }
             if s.ambientSound == id { s.ambientSound = SoundCatalog.none }
+            if s.ambient2Sound == id { s.ambient2Sound = SoundCatalog.none }
         }
         fix(&store.settings.sounds)
         for i in store.settings.customPresets.indices { fix(&store.settings.customPresets[i].sounds) }

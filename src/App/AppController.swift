@@ -26,6 +26,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
     private var cancellables = Set<AnyCancellable>()
     private var lastLoginSetting: Bool?
+    private var askingAboutAway = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         L10n.setLanguage(store.settings.language)
@@ -107,7 +108,18 @@ final class AppController: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.vm.willSleep() }
         }
         ws.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.vm.didWake() }
+            MainActor.assumeIsolated { self?.vm.didWake(locked: Self.isScreenLocked) }
+        }
+        let system = DistributedNotificationCenter.default()
+        system.addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.vm.leave() }
+        }
+        system.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.vm.comeBack() }
+        }
+        vm.onReturn = { [weak self] in
+            // The lock screen can appear a moment after waking up: then the unlock asks.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if !Self.isScreenLocked { self?.askAboutAway() } }
         }
     }
 
@@ -161,6 +173,28 @@ extension EnvironmentValues {
 
 extension AppController {
     /// Small modal dialog with a text field; the widget panel cannot take keyboard input.
+    private static var isScreenLocked: Bool {
+        (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
+    private func askAboutAway() {
+        guard !askingAboutAway, let since = vm.awaySince else { return }
+        askingAboutAway = true
+        defer { askingAboutAway = false }
+        let alert = NSAlert()
+        alert.messageText = L("away.title", Fmt.duration(Date().timeIntervalSince(since)))
+        alert.informativeText = L("away.message", since.formatted(date: .omitted, time: .shortened), Fmt.clock(vm.snapshot.remainingSeconds))
+        alert.addButton(withTitle: L("away.resume"))
+        alert.addButton(withTitle: L("away.count"))
+        alert.addButton(withTitle: L("away.stay"))
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: vm.resolveAway(.resume)
+        case .alertSecondButtonReturn: vm.resolveAway(.countAway)
+        default: vm.resolveAway(.stayPaused)
+        }
+    }
+
     func askForTask() {
         let alert = NSAlert()
         alert.messageText = L("task.prompt.title")

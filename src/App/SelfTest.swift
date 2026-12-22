@@ -110,6 +110,10 @@ final class SelfTest {
             check("switching Liquid Glass off restores the classic blur", !c.window.isGlassActive && c.window.container.subviews.contains { $0 is NSHostingView<AnyView> || String(describing: type(of: $0)).contains("NSHostingView") })
             s.settings.appearance.liquidGlass = true; await wait(0.4); s.settings.appearance.liquidGlass = false; await wait(0.3)
             check("toggling Liquid Glass repeatedly keeps the content", c.window.container.subviews.contains { String(describing: type(of: $0)).contains("NSHostingView") })
+            for size in WidgetSize.allCases {
+                s.settings.appearance.size = size; await wait(0.5)
+                check("content fills the \(size.rawValue) widget after Liquid Glass was used", c.window.contentFillsPanel)
+            }
         } else { skip("Liquid Glass", "needs macOS 26") }
         s.settings.appearance.size = .compact
         _ = await waitUntil(2) { abs(p.frame.width - 240) < 0.5 }
@@ -192,10 +196,56 @@ final class SelfTest {
         vm.setMode(.focus); vm.debugAdjustSeconds(-1_000_000); vm.debugAdjustSeconds(4)
         completedAt = nil
         let t2 = Date(); vm.startPause(); await wait(1.0)
-        vm.willSleep(); await wait(3.0); vm.didWake()
+        let asleep = Date(); vm.willSleep(); await wait(3.0); vm.didWake()
+        let slept = Date().timeIntervalSince(asleep)      // macOS may stretch the wait while nothing runs
         _ = await waitUntil(8) { completedAt != nil }
         let dt3 = completedAt.map { $0.timeIntervalSince(t2) } ?? -1
-        check("sleep/wake: 3 s asleep is not counted (session ends ≈ 8 s after start)", abs(dt3 - 8.0) < 0.2, String(format: "%.3f s", dt3))
+        check("sleep/wake: 3 s asleep is not counted (session ends ≈ 8 s after start)", abs(dt3 - 5 - slept) < 0.1, String(format: "%.3f s, asleep %.3f s", dt3, slept))
+
+        // Away (locked screen or sleep): the clock is moved instead of waiting for minutes.
+        s.settings.timer.autoStartBreaks = true; s.settings.timer.autoStartFocus = true
+        let askWhenBack = vm.onReturn
+        var asked = 0
+        vm.onReturn = { asked += 1 }
+        func session(_ mode: SessionMode, minutes: Double) {
+            vm.now = { Date() }
+            vm.reset(); vm.setMode(mode); vm.resetCycles(); vm.debugAdjustSeconds(-1_000_000); vm.debugAdjustSeconds(minutes * 60 - 1); vm.startPause()
+        }
+        func pass(minutes: Double) { let t = vm.now().addingTimeInterval(minutes * 60); vm.now = { t } }
+
+        session(.focus, minutes: 25); vm.leave()
+        check("locking the screen pauses a focus session", vm.snapshot.status == .paused && vm.awaySince != nil)
+        pass(minutes: 0.5); vm.comeBack()
+        check("back within a minute: resumes without asking", vm.snapshot.isRunning && asked == 0 && vm.snapshot.remainingSeconds >= 1499, "remaining=\(vm.snapshot.remainingSeconds)")
+        session(.focus, minutes: 25); vm.leave(); pass(minutes: 10); vm.comeBack()
+        check("back after 10 min: stays paused and asks", vm.snapshot.status == .paused && asked == 1)
+        vm.resolveAway(.resume)
+        check("answer 'do not count': full time left", vm.snapshot.isRunning && vm.snapshot.remainingSeconds >= 1499, "remaining=\(vm.snapshot.remainingSeconds)")
+        session(.focus, minutes: 25); vm.leave(); pass(minutes: 10); vm.comeBack(); vm.resolveAway(.countAway)
+        check("answer 'count it': 10 min less", vm.snapshot.isRunning && abs(vm.snapshot.remainingSeconds - 900) <= 1, "remaining=\(vm.snapshot.remainingSeconds)")
+        session(.focus, minutes: 5); let started = c.stats.stats(for: Date()).focusSeconds
+        vm.leave(); pass(minutes: 10); vm.comeBack(); vm.resolveAway(.countAway)
+        check("counted absence longer than the session: ends once, with its own length",
+              vm.snapshot.mode == .shortBreak && abs(c.stats.stats(for: Date()).focusSeconds - started - 300) < 1, "\(vm.snapshot.mode) \(started) -> \(c.stats.stats(for: Date()).focusSeconds)")
+        session(.focus, minutes: 25); vm.leave(); pass(minutes: 10); vm.comeBack(); vm.resolveAway(.stayPaused)
+        check("answer 'stay paused'", vm.snapshot.status == .paused && vm.awaySince == nil)
+        session(.focus, minutes: 25); vm.leave(); pass(minutes: 10); vm.comeBack(); vm.startPause(); vm.resolveAway(.countAway)
+        check("starting by hand wins over a late answer", vm.snapshot.isRunning && vm.snapshot.remainingSeconds >= 1499)
+        session(.shortBreak, minutes: 0.05); vm.leave()
+        check("a break goes on while away", vm.snapshot.isRunning)
+        _ = await waitUntil(5) { vm.snapshot.mode == .focus }
+        check("auto-started focus waits for my return", vm.snapshot.mode == .focus && vm.snapshot.status == .paused, "\(vm.snapshot.status)")
+        vm.comeBack()
+        session(.focus, minutes: 25); asked = 0; vm.willSleep(); pass(minutes: 60); vm.didWake(locked: true)
+        check("woke up behind the lock screen: still paused, not asked yet", vm.snapshot.status == .paused && asked == 0)
+        vm.comeBack()
+        check("unlocked after sleep: asks, sleep not counted", asked == 1 && vm.snapshot.remainingSeconds >= 1499)
+        s.settings.timer.pauseWhenAway = false
+        session(.focus, minutes: 25); vm.leave()
+        check("option off: a locked screen does not pause", vm.snapshot.isRunning)
+        s.settings.timer.pauseWhenAway = true
+        vm.now = { Date() }; vm.onReturn = askWhenBack
+        vm.reset()
 
         // Auto-switch + long break after N cycles.
         s.settings.timer.durations.cycles = 2
@@ -253,6 +303,20 @@ final class SelfTest {
         a.setLoop(.ambient, id: nil); a.setLoop(.tick, id: nil)
         check("loops fade out and stop", await waitUntil(4) { !a.isPlaying(.ambient) && !a.isPlaying(.tick) },
               "ambient=\(a.isPlaying(.ambient)) tick=\(a.isPlaying(.tick))")
+        // Two background sounds at once.
+        s.settings.sounds.ambient2Volume = 0.3; await wait(0.1)
+        a.setLoop(.ambient, id: "rain"); a.setLoop(.ambient2, id: "fireplace")
+        check("two background sounds play together", await waitUntil(4) { a.isPlaying(.ambient) && a.isPlaying(.ambient2) })
+        check("each background sound has its own volume", abs(a.busVolume(.ambient) - 0.9) < 0.001 && abs(a.busVolume(.ambient2) - 0.3) < 0.001,
+              "\(a.busVolume(.ambient)) / \(a.busVolume(.ambient2))")
+        a.setLoop(.ambient, id: nil)
+        check("stopping one keeps the other", await waitUntil(4) { !a.isPlaying(.ambient) } && a.isPlaying(.ambient2))
+        a.setLoop(.ambient2, id: nil); _ = await waitUntil(4) { !a.isPlaying(.ambient2) }
+        s.settings.sounds.ambientSound = "rain"; s.settings.sounds.ambient2Sound = "rain"
+        c.vm.reset(); c.vm.startPause()
+        check("the same sound twice plays once", await waitUntil(4) { a.isPlaying(.ambient) } && !a.isPlaying(.ambient2))
+        c.vm.reset(); s.settings.sounds.ambientSound = "none"; s.settings.sounds.ambient2Sound = "none"
+        _ = await waitUntil(4) { !a.isPlaying(.ambient) }
         for id in SoundCatalog.ambient where id != "none" {
             a.setLoop(.ambient, id: id)
             check("ambient '\(id)' plays", await waitUntil(3) { a.isPlaying(.ambient) })
@@ -580,6 +644,9 @@ final class SelfTest {
         await wait(0.5)
         c.vm.overlay = .sound; await wait(0.5)
         shoot(p.contentView!, to: out.appendingPathComponent("widget-full-sound.png"), dark: true)
+        s.settings.sounds.ambientSound = "rain"; s.settings.sounds.ambient2Sound = "fireplace"; await wait(0.5)
+        shoot(p.contentView!, to: out.appendingPathComponent("widget-full-sound-mix.png"), dark: true)
+        s.settings.sounds.ambientSound = "none"; s.settings.sounds.ambient2Sound = "none"
         c.vm.overlay = .quickSettings; await wait(0.5)
         shoot(p.contentView!, to: out.appendingPathComponent("widget-full-quick.png"), dark: true)
         c.vm.overlay = .none

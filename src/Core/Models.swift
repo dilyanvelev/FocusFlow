@@ -27,7 +27,7 @@ public enum WidgetSize: String, Codable, CaseIterable, Sendable {
 
 public enum ThemeMode: String, Codable, CaseIterable, Sendable { case system, light, dark }
 
-public enum SoundKind: String, Codable, CaseIterable, Sendable { case notification, tick, ambient }
+public enum SoundKind: String, Codable, CaseIterable, Sendable { case notification, tick, ambient, ambient2 }
 
 /// Sound identifiers are plain strings: a built-in id, "none", or "custom:<file name>".
 public enum SoundCatalog {
@@ -44,7 +44,7 @@ public enum SoundCatalog {
         switch kind {
         case .notification: return notification
         case .tick: return tick
-        case .ambient: return ambient
+        case .ambient, .ambient2: return ambient
         }
     }
     public static func custom(_ fileName: String) -> String { customPrefix + fileName }

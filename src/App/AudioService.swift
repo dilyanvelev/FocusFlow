@@ -89,7 +89,7 @@ final class AudioService: ObservableObject {
     /// The session is about to end: fades the looping sounds (tick, ambient) to silence over `duration`,
     /// so they are gone exactly when the end-of-session sound plays. Safe to call repeatedly.
     func beginTailFade(duration: Double) {
-        for kind in [SoundKind.tick, .ambient] {
+        for kind in [SoundKind.tick, .ambient, .ambient2] {
             guard let v = voices[kind], v.currentID != nil, v.player.isPlaying, !v.tailFaded else { continue }
             v.tailFaded = true
             fade(v, to: 0, duration: max(0.1, duration), completion: nil)
@@ -97,7 +97,7 @@ final class AudioService: ObservableObject {
     }
     /// The end is no longer near (time added, paused, next session started): brings the loops back.
     func endTailFade() {
-        for kind in [SoundKind.tick, .ambient] {
+        for kind in [SoundKind.tick, .ambient, .ambient2] {
             guard let v = voices[kind], v.tailFaded else { continue }
             v.tailFaded = false
             if v.currentID != nil, v.player.isPlaying { fade(v, to: 1, duration: Self.fadeSeconds, completion: nil) }
@@ -297,8 +297,9 @@ final class AudioService: ObservableObject {
                     buf.floatChannelData![0].update(from: src.baseAddress!, count: Int(n))
                 }
                 if SoundCatalog.ambient.contains(id) && samples.count > 44100 * 10 {
-                    // Long ambient loops are several MB each: keep only the newest one in memory.
-                    for k in self.bufferCache.keys where SoundCatalog.ambient.contains(k) && k != id { self.bufferCache[k] = nil }
+                    // Long ambient loops are about 20 MB each: keep only the newest one and those that should be playing.
+                    let wanted = Set(self.desiredLoops.values)
+                    for k in self.bufferCache.keys where SoundCatalog.ambient.contains(k) && k != id && !wanted.contains(k) { self.bufferCache[k] = nil }
                 }
                 self.bufferCache[id] = buf
                 completion(buf)

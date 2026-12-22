@@ -246,9 +246,13 @@ struct QuickPanel: View {
             VolumeRow(title: L("mixer.notifications"), symbol: "bell.fill", volume: sb.notificationVolume, muted: sb.notificationMuted, compact: true)
             VolumeRow(title: L("mixer.tick"), symbol: "metronome.fill", volume: sb.tickVolume, muted: sb.tickMuted, compact: true)
             VolumeRow(title: L("mixer.ambient"), symbol: "leaf.fill", volume: sb.ambientVolume, muted: sb.ambientMuted, compact: true)
+            if store.settings.sounds.ambient2Sound != SoundCatalog.none {
+                VolumeRow(title: L("mixer.ambient2"), symbol: "leaf", volume: sb.ambient2Volume, muted: sb.ambient2Muted, compact: true)
+            }
             Divider().padding(.vertical, 2)
             LabeledRow(L("sounds.tick")) { SoundPicker(kind: .tick, selection: sb.tickSound, showPreview: false) }
             LabeledRow(L("sounds.ambient")) { SoundPicker(kind: .ambient, selection: sb.ambientSound, showPreview: false) }
+            LabeledRow(L("sounds.ambient2")) { SoundPicker(kind: .ambient2, selection: sb.ambient2Sound, showPreview: false) }
         }
     }
 
