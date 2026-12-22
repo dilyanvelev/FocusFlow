@@ -1,6 +1,6 @@
 # Звуци във FocusFlow: таблица за подмяна с истински записи
 
-Досега всички вградени звуци се генерират от кода (`src/Core/AudioSynth.swift`). Тази таблица казва какво трябва да се намери, за да се заменят с истински записи. За всеки ред е дадено **име на файл** (то е идентификаторът на звука в приложението), **как трябва да звучи**, **колко е дълго** и **какво да се търси** (английски ключови думи).
+Вградените звуци се генерират от кода (`src/Core/AudioSynth.swift`), освен вече заменените в раздел 7. Тази таблица казва какво трябва да се намери, за да се заменят с истински записи. За всеки ред е дадено **име на файл** (то е идентификаторът на звука в приложението), **как трябва да звучи**, **колко е дълго** и **какво да се търси** (английски ключови думи).
 
 ## 1. Звуци за известяване: 10 файла, звучат веднъж
 
@@ -15,7 +15,7 @@
 | `tibetanBowl` | Tibetan Bowl | тибетска пееща купа, удар и дълго пеене | 10 s | `tibetan singing bowl strike` |
 | `crystalChime` | Crystal Chime | светъл стъклен звън, като кристални камбанки | 4 s | `crystal chime`, `glass chime`, `glass bell ding` |
 | `woodenKnock` | Wooden Knock | късо чукане по дърво, без звънене | 1,4 s | `wood block`, `wooden knock`, `woodblock hit` |
-| `marimba` | Marimba | кратка мелодична фраза или нота на маримба | 2,6 s | `marimba note`, `marimba short phrase` |
+| `marimba` (**готово**) | Marimba | кратка мелодична фраза или нота на маримба | 1,3 s | `marimba note`, `marimba short phrase` |
 | `minimalBeep` | Minimal Beep | много кратък, чист сигнал като интерфейсен звук | 0,6 s | `ui notification ping`, `short beep`, `soft ping` |
 | `meditationGong` | Meditation Gong | дълбок гонг със силно, много дълго отзвучаване | 12 s | `gong strike`, `deep gong`, `meditation gong` |
 
@@ -36,14 +36,14 @@
 
 | Име на файл | В приложението | Как трябва да звучи | Какво да търсиш |
 |---|---|---|---|
-| `rain` | Дъжд | равномерен дъжд (прозорец или навън), без гръмотевици | `rain loop`, `steady rain`, `rain on window` |
-| `thunderstorm` | Гръмотевична буря | дъжд с далечни, меки гръмотевици, не рязки | `thunderstorm distant thunder rain` |
-| `fireplace` | Камина | пращящ огън, спокоен | `fireplace crackling`, `wood fire crackle` |
-| `forest` | Горски звуци | птици, лек вятър, листа, без силни единични птичи викове | `forest ambience birds`, `woodland morning ambience` |
-| `ocean` | Морски вълни | спокойни вълни на плажа, без чайки отблизо | `ocean waves calm`, `beach waves ambience` |
-| `cafe` | Кафене | приглушен шум на кафене, **без разбираема реч** | `cafe ambience murmur`, `coffee shop background` |
+| `rain` (**готово**) | Дъжд | равномерен дъжд (прозорец или навън), без гръмотевици | `rain loop`, `steady rain`, `rain on window` |
+| `thunderstorm` (**готово**) | Гръмотевична буря | дъжд с далечни, меки гръмотевици, не рязки | `thunderstorm distant thunder rain` |
+| `fireplace` (**готово**) | Камина | пращящ огън, спокоен | `fireplace crackling`, `wood fire crackle` |
+| `forest` (**готово**) | Горски звуци | птици, лек вятър, листа, без силни единични птичи викове | `forest ambience birds`, `woodland morning ambience` |
+| `ocean` (**готово**) | Морски вълни | спокойни вълни на плажа, без чайки отблизо | `ocean waves calm`, `beach waves ambience` |
+| `cafe` (**готово**) | Кафене | приглушен шум на кафене, **без разбираема реч** | `cafe ambience murmur`, `coffee shop background` |
 
-**Белият, розовият и кафявият шум (`whiteNoise`, `pinkNoise`, `brownNoise`) предлагам да останат генерирани.** Това са математически шумове и запис няма да ги подобри (кафявият е вече настроен по референтен клип).
+**Кафявият шум (`brownNoise`) остава генериран:** вече е настроен по референтен клип. Белият и розовият шум са премахнати.
 
 ## 4. Технически изисквания към файловете
 
@@ -72,3 +72,15 @@
 1. Файловете се слагат в `Resources/Sounds/<име>.<формат>`, а кодът ги предпочита пред генерираните (ако файлът липсва, остава синтезът).
 2. Размерът на DMG-а (сега 1,6 MB) ще нарасне. Колко, зависи от файловете: фоновете като M4A са по около 1–3 MB на минута запис, така че очаквам няколко до няколко десетки MB.
 3. Аз правя безшевните цикли, нормализирането на силата и превръщането в M4A; ти ми даваш само изходните файлове и информацията за лиценза.
+
+## 7. Вкарани записи
+
+| Звук | Файл | Източник и лиценз | Добавен |
+|---|---|---|---|
+| Marimba | `Resources/Sounds/marimba.m4a` | [Simple Marimba Notification Sound Effect](https://www.freesoundslibrary.com/simple-marimba-notification-sound-effect/) от Free Sounds Library, лиценз [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); променен: изрязан, сведен до моно, с изравнена сила и в M4A | 22-12-2026 |
+| Дъжд | `Resources/Sounds/rain.m4a` | [Rain & Thunder on Interior Window](https://freesound.org/people/Filmscore/sounds/827224/) от Filmscore (Freesound), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Източник: публичната HQ версия (MP3) от страницата; изравнена сила, приглушени гръмотевици, безшевен цикъл от 120 s | 22-12-2026 |
+| Гръмотевична буря | `Resources/Sounds/thunderstorm.m4a` | [july 1st 2009 at 03.40, moderate distant thunderstorm with heavy rain (part 2)](https://freesound.org/people/crosbychris/sounds/83988/) от crosbychris (Freesound), лиценз [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Източник: публичната HQ версия (MP3), откъс 2:05–4:08; променен: моно, изравнена сила, приглушени гръмотевици, безшевен цикъл от 120 s | 22-12-2026 |
+| Камина | `Resources/Sounds/fireplace.m4a` | [The Fireplace 3](https://freesound.org/people/NoOneIsReal/sounds/387128/) от NoOneIsReal (Freesound), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Източник: публичната HQ версия (MP3); усилен, с ограничени пукания, безшевен цикъл от 88 s | 22-12-2026 |
+| Горски звуци | `Resources/Sounds/forest.m4a` | [Fall Asleep in a Forest – Birds Singing & Gentle Nature Ambience for Deep Sleep (No music)](https://www.youtube.com/watch?v=tvf9cGKbYN8) от cozy slow life (YouTube), лиценз [Creative Commons Attribution (CC BY)](https://support.google.com/youtube/answer/2797468) (проверен на страницата на видеото). Откъс 0:25–2:28, махнат нисък тътен; променен: моно, изравнена сила, безшевен цикъл от 120 s | 22-12-2026 |
+| Морски вълни | `Resources/Sounds/ocean.m4a` | [Relaxing Sea Ocean Waves Sounds \| Tropical Beach Relaxation - NO MUSIC](https://www.youtube.com/watch?v=8znJEbvsEYM) от YUGEN LK (YouTube), лиценз [Creative Commons Attribution (CC BY)](https://support.google.com/youtube/answer/2797468) (проверен на страницата на видеото). Откъс 0:05–2:08; променен: моно, изравнена сила, безшевен цикъл от 120 s | 22-12-2026 |
+| Кафене | `Resources/Sounds/cafe.m4a` | [Cafe Ambience for Focus and Study \| Background Noise, White Noise](https://www.youtube.com/watch?v=RhaLJvadovc) от Winter Whale (YouTube), лиценз [Creative Commons Attribution (CC BY)](https://support.google.com/youtube/answer/2797468) (проверен на страницата на видеото). Откъс 3:20–5:23; променен: моно, изравнена сила, безшевен цикъл от 120 s | 22-12-2026 |

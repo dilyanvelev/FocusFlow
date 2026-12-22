@@ -35,7 +35,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - `src/Core/` (`FocusFlowCore`): logic without UI. The unit tests cover only this target.
   - `TimerEngine`: value type, a state machine. Time is passed in as `now` and it works with an absolute end date; it never counts ticks.
   - `Settings`: all setting models, presets, hotkey bindings, tasks. `StatsStore`: per-day aggregates in JSON, CSV export.
-  - `AudioSynth`, `DSP`: all built-in sounds are generated in code. `Models`: `SoundCatalog` with the sound ids.
+  - `AudioSynth`, `DSP`: built-in sounds generated in code. A recording `Resources/Sounds/<id>.m4a` (mono, 44.1 kHz) replaces the generated one (`AudioService.recording`). `Models`: `SoundCatalog` with the sound ids.
 - `src/App/`: the app.
   - `AppController` creates and connects everything. `SettingsStore` is the single source of truth and saves automatically.
   - `TimerViewModel` drives the engine, wakes only when the displayed second changes, and syncs audio, warning and fade.
@@ -47,6 +47,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - **New setting:** property with a default in the right struct in `Settings.swift`, its key in `K`, a tolerant line in `init(from:)` (clamp numbers), a control in `SettingsViews.swift`, strings, and a test that old JSON without the key still loads.
 - **New visible text:** `L("key")` plus the key in `Resources/bg.lproj/Localizable.strings`. Keys built at runtime must also be added to the list in `check_strings.py`.
 - **New built-in sound:** id in `SoundCatalog`, a case in `AudioSynth.render`, the string `sound.<id>`, and the id in `check_strings.py`.
+- **New recording:** the M4A file in `Resources/Sounds/`, a check in `SelfTest.swift` that it loads (a bad file silently falls back to the generated sound), and the credit in `docs/SOUNDS.md`, README → Лиценз and `about.credits`.
 - **New behavior:** a unit test for Core logic, a check in `SelfTest.swift` for window, audio or wiring.
 
 ## Gotchas
@@ -80,7 +81,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 
 ## Open work (22-12-2026; update when it changes)
 
-- **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md` on the local branch `docs/sounds-table`. The recordings have not been supplied and no loading code exists yet. Plan: files in `Resources/Sounds/`, with the generated sound as fallback. `build.sh` must be changed to copy that folder, otherwise the fallback hides that the files are missing.
+- **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md`. Done: Marimba and all six nature/cafe ambients; brown noise stays generated. The other recordings have not been supplied.
 - **Never checked live:** a real full-screen app, real Mac sleep, notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks.
 - `docs/screenshots/widget-mini-dark.png` is outdated: it still shows the removed progress line.
 - **Not started:** English translation (`Resources/en.lproj`), notarization.

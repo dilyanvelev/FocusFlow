@@ -155,7 +155,7 @@ FocusFlow е подписан **локално (ad-hoc)**, без платен A
 
 ![Настройки на звука](docs/screenshots/settings-sounds.png)
 
-Всички вградени звуци са **генерирани процедурно** от самото приложение (синтез на камбани, шумове, тиктакане). Няма външни аудио файлове и лицензи за следене, а целият пакет е около 1,2 MB.
+Тиктакането, шумовете и повечето известия са **генерирани процедурно** от самото приложение. Истински записи са **Marimba**, **Дъжд**, **Гръмотевична буря**, **Камина**, **Горски звуци**, **Морски вълни** и **Кафене** (вж. [Лиценз](#лиценз)).
 
 ### 1. Звуци за известяване
 
@@ -173,7 +173,7 @@ Classic Pomodoro Bell · Digital Alarm · Soft Bell · Zen Bell · Tibetan Bowl 
 
 Безшевни цикли (24 s, с кръстосано преливане в шева, така че няма прекъсване при повторението):
 
-Дъжд · Гръмотевична буря · Камина · Горски звуци · Морски вълни · Кафене · Бял шум · Кафяв шум (дълбок, настроен по референтен запис) · Розов шум · Без звук
+Дъжд · Гръмотевична буря · Камина · Горски звуци · Морски вълни · Кафене · Кафяв шум (дълбок, настроен по референтен запис) · Без звук
 
 По подразбиране играят само в работен режим; опцията „Пускай фоновия звук и по време на почивките“ ги разширява. При старт, пауза и край на сесията звукът **плавно се усилва и намалява** (около 1,2 s). През **последните 5 секунди** преди края фонът и тиктакането плавно затихват до тишина, точно когато засвири звукът за край (не се прилага за сесии под 10 секунди; ако добавиш време, звукът се връща).
 
@@ -359,7 +359,7 @@ FocusFlow/
 │       ├── NotificationService.swift, StatusMenu.swift, Uninstaller.swift …
 │       ├── WidgetViews.swift, SettingsViews.swift, StatsView.swift …
 │       └── SelfTest.swift          цялостен тест на готовото приложение
-├── Resources/              Info.plist, AppIcon.icns, bg.lproj/Localizable.strings
+├── Resources/              Info.plist, AppIcon.icns, bg.lproj/Localizable.strings, Sounds/ (записи)
 ├── Tests/FocusFlowCoreTests/   unit тестове (Swift Testing)
 ├── Scripts/                build.sh, package.sh, test.sh, selftest.sh, uninstall.sh, make_icon.swift, check_strings.py
 ├── docs/screenshots/       снимки за този файл
@@ -402,13 +402,13 @@ FocusFlow/
 
 ## Тестове и проверки
 
-### Unit тестове: 50
+### Unit тестове: 51
 
 Таймерът (пауза, автоматично превключване, дълга почивка, пропускане, ±5 мин, сън, закъснял тик, праг за прекъснати сесии), настройките (граници 1–180, JSON, стари данни, дублирани хоткеи, независими канали), статистиката (агрегиране, поредни дни, седмица/месец, запис на диск, CSV, време по задачи, четене на стари файлове) и звуците (всички 23 вградени звука са крайни, чуваеми и без NaN; фоновите цикли са безшевни).
 
 Тестовете са със Swift Testing, защото XCTest не е наличен само с Command Line Tools; `test.sh` подава нужните флагове.
 
-### Самотест на готовото приложение: 117 проверки + 9 след рестарт
+### Самотест на готовото приложение: 122 проверки + 9 след рестарт
 
 `./Scripts/selftest.sh` пуска истинското приложение с отделни настройки и данни (нищо от твоите не се пипа) и проверява:
 
@@ -433,6 +433,20 @@ FocusFlow/
 [PolyForm Noncommercial 1.0.0](LICENSE). Свободно можеш да ползваш, копираш, променяш и споделяш FocusFlow, но **само за некомерсиални цели**: не може да се продава и да се използва за печалба. При споделяне трябва да запазиш бележката `Required Notice` с името на автора и копие на лиценза.
 
 Автор: Dilyan Velev, 2026.
+
+Звукът Marimba (`Resources/Sounds/marimba.m4a`) не е под този лиценз: [Simple Marimba Notification Sound Effect](https://www.freesoundslibrary.com/simple-marimba-notification-sound-effect/) от Free Sounds Library, лиценз [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); променен: изрязан, сведен до моно, с изравнена сила и в M4A.
+
+Звукът „Гръмотевична буря“ (`Resources/Sounds/thunderstorm.m4a`) също не е под този лиценз: [july 1st 2009 at 03.40, moderate distant thunderstorm with heavy rain (part 2)](https://freesound.org/people/crosbychris/sounds/83988/) от crosbychris (Freesound), лиценз [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); променен: откъс от 2 минути, сведен до моно, с изравнена сила, безшевен цикъл и в M4A.
+
+Звукът „Горски звуци“ (`Resources/Sounds/forest.m4a`) също не е под този лиценз: [Fall Asleep in a Forest – Birds Singing & Gentle Nature Ambience for Deep Sleep (No music)](https://www.youtube.com/watch?v=tvf9cGKbYN8) от cozy slow life (YouTube), лиценз [Creative Commons Attribution (CC BY)](https://support.google.com/youtube/answer/2797468); променен: откъс от 2 минути, сведен до моно, с изравнена сила, безшевен цикъл и в M4A.
+
+Звукът „Морски вълни“ (`Resources/Sounds/ocean.m4a`) също не е под този лиценз: [Relaxing Sea Ocean Waves Sounds \| Tropical Beach Relaxation - NO MUSIC](https://www.youtube.com/watch?v=8znJEbvsEYM) от YUGEN LK (YouTube), лиценз [Creative Commons Attribution (CC BY)](https://support.google.com/youtube/answer/2797468); променен: откъс от 2 минути, сведен до моно, с изравнена сила, безшевен цикъл и в M4A.
+
+Звукът „Кафене“ (`Resources/Sounds/cafe.m4a`) също не е под този лиценз: [Cafe Ambience for Focus and Study \| Background Noise, White Noise](https://www.youtube.com/watch?v=RhaLJvadovc) от Winter Whale (YouTube), лиценз [Creative Commons Attribution (CC BY)](https://support.google.com/youtube/answer/2797468); променен: откъс от 2 минути, сведен до моно, с изравнена сила, безшевен цикъл и в M4A.
+
+Звукът „Камина“ (`Resources/Sounds/fireplace.m4a`) е свободен за ползване: [The Fireplace 3](https://freesound.org/people/NoOneIsReal/sounds/387128/) от NoOneIsReal (Freesound), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+Звукът „Дъжд“ (`Resources/Sounds/rain.m4a`) е свободен за ползване: [Rain & Thunder on Interior Window](https://freesound.org/people/Filmscore/sounds/827224/) от Filmscore (Freesound), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Известни ограничения
 

@@ -2,6 +2,18 @@
 
 Форматът следва [Keep a Changelog](https://keepachangelog.com/), версиите — [SemVer](https://semver.org/).
 
+## [Неиздадено]
+
+### Подобрения
+- **Marimba вече е истински запис** вместо генериран звук: „Simple Marimba Notification Sound Effect“ от Free Sounds Library (CC BY 4.0). Авторът е посочен в „За приложението“ и в README.
+- **Дъждът вече е истински запис**: дъжд през прозорец с редки далечни гръмотевици, цикъл от 2 минути („Rain & Thunder on Interior Window“ от Filmscore, CC0).
+- **Гръмотевичната буря вече е истински запис**, цикъл от 2 минути („july 1st 2009 at 03.40, moderate distant thunderstorm with heavy rain (part 2)“ от crosbychris, CC BY 4.0).
+- **Камината вече е истински запис**, цикъл от около минута и половина („The Fireplace 3“ от NoOneIsReal, CC0).
+- **Горските звуци, морските вълни и кафенето вече са истински записи**, цикли от 2 минути (от cozy slow life, YUGEN LK и Winter Whale в YouTube, CC BY).
+
+### Премахнато
+- **Бял шум и розов шум.** Ако са избрани в настройките или в собствена конфигурация, се заменят с кафяв шум.
+
 ## [1.1.1] — 21-12-2026
 
 ### Ново
