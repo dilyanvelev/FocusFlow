@@ -1,6 +1,6 @@
 # FocusFlow
 
-Floating Pomodoro widget for macOS 15+ (Apple Silicon only). Swift, SwiftUI + AppKit, AVFoundation, built with SwiftPM. Fully offline, no third-party dependencies. The UI, README, changelog and release notes are in Bulgarian; code, identifiers, comments and commit messages are in English. Dates are written DD-MM-YYYY.
+Floating Pomodoro widget for macOS 15+ (Apple Silicon only). Swift, SwiftUI + AppKit, AVFoundation, built with SwiftPM. Fully offline, no third-party dependencies. The UI is in Bulgarian and English; README, changelog and release notes are in Bulgarian; code, identifiers, comments and commit messages are in English. Dates are written DD-MM-YYYY.
 
 ## Start of a session
 
@@ -45,7 +45,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 ## Recipes
 
 - **New setting:** property with a default in the right struct in `Settings.swift`, its key in `K`, a tolerant line in `init(from:)` (clamp numbers), a control in `SettingsViews.swift`, strings, and a test that old JSON without the key still loads.
-- **New visible text:** `L("key")` plus the key in `Resources/bg.lproj/Localizable.strings`. Keys built at runtime must also be added to the list in `check_strings.py`.
+- **New visible text:** `L("key")` plus the key in both `Resources/bg.lproj` and `Resources/en.lproj` (`Localizable.strings`); `check_strings.py` fails if they differ. Keys built at runtime must also be added to the list in `check_strings.py`.
 - **New built-in sound:** id in `SoundCatalog`, a case in `AudioSynth.render`, the string `sound.<id>`, and the id in `check_strings.py`.
 - **New recording:** the M4A file in `Resources/Sounds/`, a check in `SelfTest.swift` that it loads (a bad file silently falls back to the generated sound), and the credit in `docs/SOUNDS.md`, README → Лиценз and `about.credits`.
 - **New behavior:** a unit test for Core logic, a check in `SelfTest.swift` for window, audio or wiring.
@@ -69,13 +69,14 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - The brown noise was tuned by ear to a reference and approved; leave `deepBrown` as it is.
 - The DMG has no text file, only the app and the Applications shortcut.
 - Liquid Glass is optional and off by default.
+- A first start follows the system language (`AppSettings.initialLanguage`); saved settings keep theirs. The self-test runs in Bulgarian and switches to English for its own checks and `shots/en`.
 
 ## Git and releases
 
 - One branch per task, small Conventional Commits. Pushing and publishing happen only when explicitly requested; `git push origin <branch>:main` updates the public `main`.
 - Every shipped change is a versioned GitHub Release:
   1. Version (SemVer; a new feature raises the minor version) and build number in `Resources/Info.plist`.
-  2. `CHANGELOG.md`, the affected parts of `README.md` (including test counts) and the `welcome.whatsnew` string.
+  2. `CHANGELOG.md`, the affected parts of `README.md` (including test counts) and the `welcome.whatsnew` string (both languages).
   3. `test.sh`, `package.sh`, `selftest.sh`, then `hdiutil verify dist/FocusFlow.dmg`.
   4. Tag `v<version>`, assets `FocusFlow-<version>.dmg`, `FocusFlow-<version>.dmg.sha256`, `LICENSE`.
   5. Notes in Bulgarian: Ново / Подобрения / Поправки / Обновяване / Известни ограничения / Проверка. State honestly what was not verified.
@@ -86,4 +87,4 @@ A code change is done when unit tests, build and self-test pass. Read the result
 
 - **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md`. Done: Marimba and all six nature/cafe ambients; brown noise stays generated. The other recordings have not been supplied.
 - **Never checked live:** a real full-screen app, real Mac sleep and screen lock (smart pause and its dialog), notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks.
-- **Not started:** English translation (`Resources/en.lproj`), notarization.
+- **Not started:** notarization, English text in the DMG window.
