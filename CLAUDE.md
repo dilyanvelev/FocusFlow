@@ -54,7 +54,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 
 - `@Published` fires in `willSet`: inside a sink use the emitted value, not the property, and never change settings there directly (defer with `DispatchQueue.main.async`).
 - The widget panel is non-activating and never key, so a text field in it gets no input. Ask in a dialog, as `AppController.askForTask()` does.
-- `NSGlassEffectView` needs macOS 26: guard with `LiquidGlass.isAvailable`. Self-test screenshots show neither glass nor blur.
+- `NSGlassEffectView` needs macOS 26: guard with `LiquidGlass.isAvailable`. Self-test screenshots show neither glass nor blur. The glass view turns off `translatesAutoresizingMaskIntoConstraints` on its content; restore it when moving the content back.
 - Finder draws DMG icon labels in black even in dark mode, so the DMG background stays light (`Scripts/make_dmg_background.swift`).
 
 ## Product decisions (do not undo without asking)
@@ -62,6 +62,8 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - Mini widget: fixed 145 × 44 pt, no expansion on hover, no progress line, expand button always visible.
 - The task menu in the widget only selects tasks; removing them is in Settings → Таймер.
 - An interrupted focus session records its time but counts as completed only if the option is on and the threshold is reached. Time while the Mac sleeps is not counted.
+- Smart pause: a locked screen or sleep pauses focus sessions only; back within a minute it resumes silently, after that a dialog asks whether the time counts. The lock state comes from `com.apple.screenIsLocked` / `screenIsUnlocked`, which Apple does not document.
+- At most two background sounds play at once (`ambient`, `ambient2`), each with its own channel.
 - Looping sounds fade out over the last 5 seconds of a session.
 - The brown noise was tuned by ear to a reference and approved; leave `deepBrown` as it is.
 - The DMG has no text file, only the app and the Applications shortcut.
@@ -82,6 +84,5 @@ A code change is done when unit tests, build and self-test pass. Read the result
 ## Open work (22-12-2026; update when it changes)
 
 - **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md`. Done: Marimba and all six nature/cafe ambients; brown noise stays generated. The other recordings have not been supplied.
-- **Never checked live:** a real full-screen app, real Mac sleep, notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks.
-- `docs/screenshots/widget-mini-dark.png` is outdated: it still shows the removed progress line.
+- **Never checked live:** a real full-screen app, real Mac sleep and screen lock (smart pause and its dialog), notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks.
 - **Not started:** English translation (`Resources/en.lproj`), notarization.
