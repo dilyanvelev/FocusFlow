@@ -62,6 +62,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - Mini widget: fixed 145 × 44 pt, no expansion on hover, no progress line, expand button always visible.
 - The task menu in the widget only selects tasks; removing them is in Settings → Таймер.
 - An interrupted focus session records its time but counts as completed only if the option is on and the threshold is reached. Time while the Mac sleeps is not counted.
+- Changing the widget size grows it from the nearest screen corner; going back to the size it was placed at restores the exact position.
 - Smart pause: a locked screen or sleep pauses focus sessions only; back within a minute it resumes silently, after that a dialog asks whether the time counts. The lock state comes from `com.apple.screenIsLocked` / `screenIsUnlocked`, which Apple does not document.
 - At most two background sounds play at once (`ambient`, `ambient2`), each with its own channel.
 - Looping sounds fade out over the last 5 seconds of a session.
