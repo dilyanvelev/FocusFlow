@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fails if the code uses a localization key that is missing from a Localizable.strings file."""
+"""Fails if the code uses a localization key that is missing from a Localizable.strings file,
+or if the languages differ in their keys or in the format specifiers (%d, %@) of a text."""
 import glob, re, sys, os
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 used = set()
@@ -20,5 +21,14 @@ for table in glob.glob("Resources/*.lproj/Localizable.strings"):
     if missing:
         bad = True
         print(f"{table}: missing {missing}")
+def texts(path): return dict(re.findall(r'^"([^"]+)"\s*=\s*"(.*)";\s*$', open(path).read(), re.M))
+tables = {t: texts(t) for t in sorted(glob.glob("Resources/*.lproj/Localizable.strings"))}
+every = set().union(*tables.values())
+for key in sorted(every):
+    absent = [t for t in tables if key not in tables[t]]
+    formats = {tuple(re.findall(r"%[d@]", tables[t][key])) for t in tables if key in tables[t]}
+    if absent or len(formats) > 1:
+        bad = True
+        print(f"{key}: " + (f"missing in {absent}" if absent else f"different format specifiers {sorted(formats)}"))
 if bad: sys.exit(1)
 print("localization keys OK:", len(used | set(dynamic)))

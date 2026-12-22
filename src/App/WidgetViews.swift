@@ -21,6 +21,7 @@ struct WidgetRootView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.22), value: size)
+            .id(store.settings.language)   // rebuild every text after a language change
         }
         .foregroundStyle(palette.text)
         .environment(\.layoutDirection, .leftToRight)

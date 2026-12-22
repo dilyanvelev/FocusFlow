@@ -1,0 +1,312 @@
+/* FocusFlow — English UI strings. Same keys as bg.lproj/Localizable.strings; Scripts/check_strings.py compares the two. */
+
+/* Modes, sizes */
+"mode.focus" = "Focus";
+"mode.shortBreak" = "Short break";
+"mode.longBreak" = "Long break";
+"size.mini" = "Mini";
+"size.compact" = "Compact";
+"size.full" = "Full";
+"theme.system" = "System";
+"theme.light" = "Light";
+"theme.dark" = "Dark";
+
+/* Actions */
+"action.start" = "Start";
+"action.pause" = "Pause";
+"action.resume" = "Resume";
+"action.reset" = "Reset";
+"action.skip" = "Skip";
+"action.plus5" = "+5 minutes";
+"action.minus5" = "−5 minutes";
+"action.expand" = "Expand";
+"action.shrink" = "Shrink";
+"action.settings" = "Settings";
+"action.close" = "Close";
+"action.cancel" = "Cancel";
+"action.create" = "Create";
+"action.delete" = "Delete";
+
+/* Widget */
+"cycle.label" = "Cycle %d of %d";
+"cycle.accessibility" = "Cycle %d of %d";
+"widget.quickSound" = "Sound";
+"widget.quickSettings" = "Quick settings";
+"widget.allSettings" = "All settings…";
+
+/* Menu */
+"menu.mode" = "Mode";
+"menu.size" = "Size";
+"menu.presets" = "Presets";
+"menu.show" = "Show widget";
+"menu.hide" = "Hide widget";
+"menu.stats" = "Statistics…";
+"menu.settings" = "Settings…";
+"menu.quit" = "Quit FocusFlow";
+
+/* Units */
+"unit.min" = "min";
+"unit.minutes" = "%d min";
+"unit.hours" = "%d h";
+"unit.hoursMinutes" = "%d h %d min";
+"unit.days" = "%d";
+
+/* Notifications */
+"notify.title.focus" = "Focus session finished";
+"notify.title.shortBreak" = "Break finished";
+"notify.title.longBreak" = "Long break finished";
+"notify.body.focus" = "Time to focus: %d min.";
+"notify.body.shortBreak" = "Time for a short break: %d min.";
+"notify.body.longBreak" = "You have earned a long break: %d min.";
+
+/* Settings window */
+"settings.title" = "FocusFlow — Settings";
+"settings.section.general" = "General";
+"settings.section.timer" = "Timer";
+"settings.section.sounds" = "Sounds";
+"settings.section.appearance" = "Appearance";
+"settings.section.hotkeys" = "Keyboard shortcuts";
+"settings.section.presets" = "Presets";
+"settings.section.stats" = "Statistics";
+"settings.section.about" = "About";
+
+/* General */
+"general.window" = "Widget";
+"general.alwaysOnTop" = "Always on top";
+"general.lock" = "Lock position";
+"general.snap" = "Snap to screen edges";
+"general.hideDock" = "Hide Dock icon";
+"general.window.hint" = "The widget is visible on all desktops (Spaces) and over full-screen apps. Drag it to move it.";
+"general.system" = "System";
+"general.launchAtLogin" = "Launch at login";
+"general.login.needsApproval" = "macOS needs your approval: System Settings → General → Login Items.";
+"general.login.openSettings" = "Open Login Items";
+"general.notifications" = "System notifications when a session ends";
+"general.menubarTime" = "Show the remaining time in the menu bar";
+"general.size" = "Widget size";
+"general.language" = "Language";
+
+/* Timer */
+"timer.subtitle" = "Each duration can be from 1 to 180 minutes.";
+"timer.durations" = "Durations";
+"timer.focus" = "Focus";
+"timer.shortBreak" = "Short break";
+"timer.longBreak" = "Long break";
+"timer.cycles" = "Cycles before a long break";
+"timer.automation" = "Automation";
+"timer.autoBreaks" = "Start breaks automatically";
+"timer.autoFocus" = "Start the next focus session automatically";
+"timer.away.section" = "When I am away";
+"timer.away" = "Pause the focus session when the screen is locked or the Mac sleeps";
+"timer.away.hint" = "If you were away for at least a minute, you choose how the session goes on when you return. After a shorter absence it resumes by itself. Breaks do not stop when the screen is locked.";
+"away.title" = "You were away for %@";
+"away.message" = "The focus session was paused at %@ because the screen was locked or the Mac was asleep. Time left: %@. Should the time you were away count?";
+"away.resume" = "Resume, do not count it";
+"away.count" = "Count it as focus time";
+"away.stay" = "Stay paused";
+"timer.sleepNote" = "Time while the Mac is asleep does not count towards the session.";
+
+/* Appearance */
+"appearance.theme" = "Theme";
+"appearance.colors" = "Accent colors";
+"appearance.resetColors" = "Restore default colors";
+"appearance.opacity" = "Opacity";
+"appearance.opacity.hint" = "From 20% to 100%.";
+
+/* Hotkeys */
+"hotkey.startPause" = "Start / Pause";
+"hotkey.reset" = "Reset";
+"hotkey.skip" = "Skip";
+"hotkey.toggleVisibility" = "Show / Hide";
+"hotkey.cycleSize" = "Change size";
+"hotkeys.subtitle" = "They work while another app is active too. Click a field and press the new shortcut (Esc cancels).";
+"hotkeys.recording" = "Press a shortcut…";
+"hotkeys.recorder" = "Keyboard shortcut recorder";
+"hotkeys.reset" = "Restore default";
+"hotkeys.resetAll" = "Restore all defaults";
+"hotkeys.taken" = "This shortcut is used by the system or another app. Choose a different one.";
+"hotkeys.duplicate" = "This shortcut is already used for another action.";
+"hotkeys.note" = "At least one of the modifiers ⌘, ⌥ or ⌃ is required. A shortcut that is turned off is not registered.";
+
+/* Sounds */
+"mixer.title" = "Mixer";
+"mixer.master" = "Master";
+"mixer.notifications" = "Alerts";
+"mixer.tick" = "Ticking";
+"mixer.ambient" = "Ambient";
+"mixer.ambient2" = "Ambient 2";
+"mixer.mute" = "Mute: %@";
+"mixer.unmute" = "Unmute: %@";
+"mixer.note" = "These sliders do not change the macOS system volume.";
+"sounds.notifications" = "Alert sounds";
+"sounds.focusEnd" = "End of a focus session";
+"sounds.shortEnd" = "End of a short break";
+"sounds.longEnd" = "End of a long break";
+"sounds.tick.title" = "Ticking during focus";
+"sounds.tick" = "Ticking";
+"sounds.tick.hint" = "Plays only while the timer runs in Focus mode.";
+"sounds.ambient.title" = "Ambient sound for concentration";
+"sounds.ambient" = "Ambient sound";
+"sounds.ambient2" = "Second ambient sound";
+"sounds.ambient2.hint" = "The two sounds play together, for example rain and a fireplace. Each has its own volume in the mixer. If you choose the same sound in both places, it plays once.";
+"sounds.ambientInBreaks" = "Play the ambient sound during breaks too";
+"sounds.preview" = "Play";
+"sounds.preview.stop" = "Stop";
+"sounds.missing" = "%@ (missing)";
+"sounds.custom.title" = "Your own sounds";
+"sounds.custom.import" = "Import MP3, WAV or M4A…";
+"sounds.custom.remove" = "Remove file";
+"sounds.custom.empty" = "No imported files.";
+"sounds.custom.hint" = "Imported files appear in every sound list.";
+"sounds.import.unsupported" = "“%@” is not a supported format (only MP3, WAV and M4A).";
+"sounds.import.unreadable" = "“%@” cannot be read as audio.";
+"sounds.import.copyFailed" = "“%@” cannot be copied.";
+"sounds.error.missingFile" = "The file “%@” is missing.";
+"sounds.error.engine" = "The audio system cannot start: %@";
+
+/* Sound names */
+"sound.none" = "No sound";
+"sound.classicBell" = "Classic Pomodoro Bell";
+"sound.digitalAlarm" = "Digital Alarm";
+"sound.softBell" = "Soft Bell";
+"sound.zenBell" = "Zen Bell";
+"sound.tibetanBowl" = "Tibetan Bowl";
+"sound.crystalChime" = "Crystal Chime";
+"sound.woodenKnock" = "Wooden Knock";
+"sound.marimba" = "Marimba";
+"sound.minimalBeep" = "Minimal Beep";
+"sound.meditationGong" = "Meditation Gong";
+"sound.mechanicalClock" = "Mechanical clock";
+"sound.kitchenTimer" = "Classic kitchen timer";
+"sound.metronome" = "Metronome";
+"sound.digitalTick" = "Digital ticking";
+"sound.rain" = "Rain";
+"sound.thunderstorm" = "Thunderstorm";
+"sound.fireplace" = "Fireplace";
+"sound.forest" = "Forest";
+"sound.ocean" = "Ocean waves";
+"sound.cafe" = "Cafe";
+"sound.brownNoise" = "Brown noise";
+
+/* Presets */
+"presets.title" = "Preset";
+"presets.builtin" = "Built-in";
+"presets.custom" = "Mine";
+"presets.new" = "New preset";
+"presets.newName" = "My preset";
+"presets.new.message" = "It will be created from the current timer and sound settings.";
+"presets.name" = "Name";
+"presets.apply" = "Apply";
+"presets.active" = "Active";
+"presets.duplicate" = "Duplicate";
+"presets.readonly" = "Built-in preset";
+"presets.builtin.hint" = "Built-in presets cannot be changed. Duplicate one to edit it and give it its own sounds.";
+"presets.none" = "No preset selected";
+"presets.delete.title" = "Delete preset";
+"presets.delete.message" = "The preset “%@” will be deleted.";
+"preset.copySuffix" = "(copy)";
+
+/* Statistics */
+"stats.today" = "Today";
+"stats.sessions" = "Sessions";
+"stats.focus" = "Focus";
+"stats.break" = "Breaks";
+"stats.streak" = "Day streak";
+"stats.goal" = "Daily goal";
+"stats.goal.set" = "Daily focus goal";
+"stats.goal.progress" = "%d of %d min";
+"stats.today.sessions" = "Sessions: %d";
+"stats.chart" = "Productivity";
+"stats.range.week" = "7 days";
+"stats.range.month" = "30 days";
+"stats.totals" = "Totals";
+"stats.thisWeek" = "This week";
+"stats.thisMonth" = "This month";
+"stats.data" = "Data";
+"stats.export" = "Export CSV…";
+"stats.export.done" = "Saved: %@";
+"stats.export.failed" = "Could not save: %@";
+"stats.reset" = "Clear statistics";
+"stats.reset.title" = "Clear statistics";
+"stats.reset.message" = "All recorded statistics will be permanently deleted.";
+
+/* About */
+"about.version" = "Version %@ (%@)";
+"about.tagline" = "A floating Pomodoro timer for macOS: small, quiet and always at hand.";
+"about.offline" = "Works fully offline. No accounts, no analytics, no network requests.";
+"about.sounds" = "The ticking, the brown noise and most alerts are generated in the app. The other sounds are recordings; their authors are listed below.";
+"about.credits.title" = "Recordings (modified)";
+"about.credits" = "• Marimba: “Simple Marimba Notification Sound Effect”, Free Sounds Library, freesoundslibrary.com, CC BY 4.0\n• Thunderstorm: “july 1st 2009 at 03.40, moderate distant thunderstorm with heavy rain (part 2)”, crosbychris, freesound.org/s/83988, CC BY 4.0\n• Forest: “Fall Asleep in a Forest – Birds Singing & Gentle Nature Ambience for Deep Sleep (No music)”, cozy slow life, youtu.be/tvf9cGKbYN8, CC BY\n• Ocean waves: “Relaxing Sea Ocean Waves Sounds – Tropical Beach Relaxation - NO MUSIC”, YUGEN LK, youtu.be/8znJEbvsEYM, CC BY\n• Cafe: “Cafe Ambience for Focus and Study – Background Noise, White Noise”, Winter Whale, youtu.be/RhaLJvadovc, CC BY\n• Rain: Filmscore, freesound.org/s/827224, CC0\n• Fireplace: NoOneIsReal, freesound.org/s/387128, CC0\nCC BY 4.0 license: creativecommons.org/licenses/by/4.0";
+"about.data" = "Settings and statistics are stored locally on this Mac.";
+"about.signing" = "Signed locally (ad-hoc), without an Apple Developer certificate.";
+
+/* Install / uninstall */
+"install.title" = "Move FocusFlow to Applications?";
+"install.message" = "The app was started from outside the Applications folder. Installing it there is recommended.";
+"install.move" = "Move to Applications";
+"install.stay" = "Leave it here";
+"install.failed" = "The app could not be moved";
+"uninstall.button" = "Uninstall FocusFlow…";
+"uninstall.hint" = "Deletes the app and all its data. Dragging it to the Trash works too, but leaves settings and statistics behind.";
+"uninstall.title" = "Uninstall FocusFlow";
+"uninstall.message" = "The app will be moved to the Trash. Settings, statistics, imported sounds and the launch-at-login entry will be permanently deleted.";
+"uninstall.confirm" = "Uninstall";
+"uninstall.failed" = "The app could not be uninstalled";
+
+/* Task per session */
+"task.placeholder" = "What am I working on?";
+"task.none" = "No task";
+"task.new" = "New task…";
+"task.help" = "The task is saved with your focus sessions and shown in the statistics";
+"task.prompt.title" = "What are you working on?";
+"task.prompt.message" = "The name is saved with your focus sessions and shown in the statistics by task.";
+"task.prompt.ok" = "Set";
+"menu.task" = "Task";
+"timer.task" = "Task";
+"timer.task.field" = "Current task";
+"timer.task.hint" = "Applies to the current and the following focus sessions. You can also change it from the widget menu.";
+
+/* Partial sessions */
+"timer.partial.section" = "Interrupted sessions";
+"timer.partial" = "Count an interrupted focus session as completed";
+"timer.partial.threshold" = "Minimum elapsed time";
+"timer.partial.hint" = "Applies to Skip, Reset and changing the mode. Such a session adds to the completed sessions and advances the cycle. Otherwise only the elapsed time is recorded.";
+
+/* End warning */
+"timer.warn.section" = "Warning before the end";
+"timer.warn" = "Warn before a focus session ends";
+"timer.warn.off" = "Off";
+"timer.warn.30" = "30 seconds";
+"timer.warn.60" = "1 minute";
+"timer.warn.120" = "2 minutes";
+"timer.warnSound" = "Quiet sound with the warning";
+"timer.warn.hint" = "The digits on the widget pulse in orange. Not used for sessions shorter than three times the warning time.";
+
+/* Task statistics */
+"stats.tasks" = "Time by task";
+"stats.tasks.none" = "No task";
+"stats.tasks.empty" = "No sessions with a task in this period yet.";
+"stats.exportTasks" = "Export by task (CSV)…";
+
+/* Task list management */
+"timer.task.list" = "Saved tasks";
+"timer.task.list.empty" = "No saved tasks yet.";
+"timer.task.remove" = "Remove from the list";
+"timer.task.clear" = "Clear the list";
+"timer.task.list.hint" = "Removing a task does not change the time already recorded in the statistics.";
+
+/* First run / update confirmation */
+"welcome.installed.title" = "FocusFlow was installed successfully";
+"welcome.updated.title" = "FocusFlow was updated to version %@";
+"welcome.message" = "The app runs as a floating widget and as the ⏱ icon in the menu bar at the top right. Start/Pause: ⌥⌘P. Open the settings with ⚙ in the widget. To uninstall: Settings → About.";
+"welcome.whatsnew" = "New in 1.4: the app is now available in English. Change the language in Settings → General.";
+"welcome.ok" = "Continue";
+"welcome.login" = "Launch at login";
+
+/* Liquid Glass */
+"appearance.glass.section" = "Glass";
+"appearance.glass" = "Liquid Glass";
+"appearance.glass.hint" = "Apple's transparent material that bends light (macOS 26 and later). The slider sets how clear or dense the glass is. Off by default; when it is off, the widget uses the classic frosted glass.";
+"appearance.glass.density" = "Glass density";
+"appearance.glass.clear" = "Clear";
+"appearance.glass.dense" = "Dense";

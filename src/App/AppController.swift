@@ -85,7 +85,10 @@ final class AppController: NSObject, NSApplicationDelegate {
                 self.actions.loginItemMessage = want && LaunchAtLogin.needsApproval ? L("general.login.needsApproval") : nil
             }
         }.store(in: &cancellables)
-        store.$settings.map(\.language).removeDuplicates().sink { L10n.setLanguage($0) }.store(in: &cancellables)
+        store.$settings.map(\.language).removeDuplicates().sink { [weak self] in
+            L10n.setLanguage($0)
+            self?.settingsWindow?.title = L("settings.title")
+        }.store(in: &cancellables)
     }
 
     private func wireHotkeys() {

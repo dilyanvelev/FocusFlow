@@ -13,7 +13,10 @@ final class SettingsStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        settings = AppSettings.load(from: defaults)
+        var s = AppSettings.load(from: defaults)
+        // Only without saved settings: an existing installation keeps its language.
+        if defaults.data(forKey: AppSettings.defaultsKey) == nil { s.language = AppSettings.initialLanguage(preferred: Locale.preferredLanguages) }
+        settings = s
     }
 
     private func scheduleSave() {

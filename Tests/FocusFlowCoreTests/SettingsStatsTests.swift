@@ -211,6 +211,15 @@ import Foundation
         #expect(hi.glassDensity == 1 && hi.liquidGlass && lo.glassDensity == 0 && old.glassDensity == 0.15 && !old.liquidGlass)
     }
 
+    @Test func firstStartFollowsTheSystemLanguage() throws {
+        #expect(AppSettings.initialLanguage(preferred: ["bg-BG", "en-US"]) == "bg")
+        #expect(AppSettings.initialLanguage(preferred: ["en-BG", "bg-BG"]) == "en")
+        #expect(AppSettings.initialLanguage(preferred: ["de-DE", "bg-BG"]) == "bg")
+        #expect(AppSettings.initialLanguage(preferred: ["fr-FR"]) == "en" && AppSettings.initialLanguage(preferred: []) == "en")
+        // Settings saved before there was a choice stay in Bulgarian.
+        #expect(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).language == "bg")
+    }
+
     @Test func forgettingTasks() {
         var s = AppSettings()
         for t in ["A", "B", "C"] { s.remember(task: t) }

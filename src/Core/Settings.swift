@@ -310,6 +310,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public func preset(id: UUID?) -> Preset? { allPresets.first { $0.id == id } }
 
     public static let defaultsKey = "FocusFlow.settings.v1"
+    /// Language for a first start: the first one in the system's list that the app has, otherwise English.
+    public static func initialLanguage(preferred: [String]) -> String {
+        preferred.compactMap { Locale(identifier: $0).language.languageCode?.identifier }.first { ["bg", "en"].contains($0) } ?? "en"
+    }
+
     public static func load(from defaults: UserDefaults = .standard) -> AppSettings {
         guard let data = defaults.data(forKey: defaultsKey),
               let s = try? JSONDecoder().decode(AppSettings.self, from: data) else { return AppSettings() }

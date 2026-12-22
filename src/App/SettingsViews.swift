@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 import FocusFlowCore
 
 struct SettingsRootView: View {
+    @EnvironmentObject var store: SettingsStore
     @EnvironmentObject var actions: AppActions
     var body: some View {
         HStack(spacing: 0) {
@@ -27,6 +28,7 @@ struct SettingsRootView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .id(store.settings.language)   // rebuild every text after a language change
     }
 }
 

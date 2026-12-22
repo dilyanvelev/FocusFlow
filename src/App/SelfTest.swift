@@ -40,6 +40,7 @@ final class SelfTest {
     }
 
     func run() async {
+        c.store.settings.language = "bg"      // a first start would follow the language of this Mac
         await windowChecks()
         await timerChecks()
         await audioChecks()
@@ -679,8 +680,38 @@ final class SelfTest {
                 shoot(v, to: out.appendingPathComponent("settings-\(section.rawValue).png"), dark: false)
             }
         }
+        await englishChecks(shots: out)
         NSApp.windows.first(where: { $0.title == L("settings.title") })?.close()
         s.settings.appearance.theme = .system
+    }
+
+    /// Switches the language with the settings window open, as the user does.
+    private func englishChecks(shots: URL) async {
+        let s = c.store, p = c.window.panel
+        guard let w = NSApp.windows.first(where: { $0.title == L("settings.title") }) else { check("settings window open for the language check", false); return }
+        let out = shots.appendingPathComponent("en")
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        check("Bulgarian and English are available", L10n.availableLanguages == ["bg", "en"], "\(L10n.availableLanguages)")
+        s.settings.language = "en"; await wait(0.5)
+        check("switching to English changes texts and the open window", L("mode.focus") == "Focus" && w.title == "FocusFlow — Settings", w.title)
+        for section in SettingsSection.allCases {
+            c.showSettings(section); await wait(0.9)
+            shoot(w.contentView!, to: out.appendingPathComponent("settings-\(section.rawValue).png"), dark: false)
+        }
+        for size in WidgetSize.allCases {
+            s.settings.appearance.size = size; await wait(0.6)
+            shoot(p.contentView!, to: out.appendingPathComponent("widget-\(size.rawValue).png"), dark: true)
+        }
+        s.settings.sounds.ambientSound = "rain"; s.settings.sounds.ambient2Sound = "fireplace"
+        c.vm.overlay = .sound; await wait(0.5)
+        shoot(p.contentView!, to: out.appendingPathComponent("widget-full-sound.png"), dark: true)
+        s.settings.sounds.ambientSound = "none"; s.settings.sounds.ambient2Sound = "none"
+        c.vm.overlay = .quickSettings; await wait(0.5)
+        shoot(p.contentView!, to: out.appendingPathComponent("widget-full-quick.png"), dark: true)
+        c.vm.overlay = .none
+        s.settings.language = "bg"; await wait(0.5)
+        check("switching back to Bulgarian", L("mode.focus") == "Работа" && w.title == L("settings.title") && w.title != "FocusFlow — Settings", w.title)
+        s.settings.appearance.size = .compact; await wait(0.5)
     }
 
     private func shoot(_ view: NSView, to url: URL, dark: Bool) {

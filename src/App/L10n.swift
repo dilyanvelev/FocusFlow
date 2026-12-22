@@ -1,7 +1,7 @@
 import Foundation
 
 /// Minimal runtime localization. Strings live in Resources/<lang>.lproj/Localizable.strings.
-/// To add English: create Resources/en.lproj/Localizable.strings with the same keys; it appears in
+/// To add a language: create Resources/<lang>.lproj/Localizable.strings with the same keys; it appears in
 /// the language picker automatically (see `availableLanguages`).
 enum L10n {
     static let fallback = "bg"
