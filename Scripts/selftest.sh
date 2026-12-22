@@ -17,7 +17,12 @@ afconvert -f m4af -d aac "$F/test.wav" "$F/test.m4a"
 ffmpeg -loglevel error -y -i "$F/test.wav" -codec:a libmp3lame "$F/test.mp3"
 python3 -c "print(\"this is not audio \" * 400)" > "$F/bad.mp3"
 echo "not audio" > "$F/test.txt"
-pkill -x FocusFlow 2>/dev/null || true
+# Quit a running FocusFlow normally: a kill would lose the time of the session in progress.
+if pgrep -x FocusFlow >/dev/null; then
+  osascript -e 'quit app id "com.focusflow.app"' >/dev/null 2>&1 || true
+  for _ in $(seq 50); do pgrep -x FocusFlow >/dev/null || break; sleep 0.2; done
+  if pgrep -x FocusFlow >/dev/null; then echo "FocusFlow is still running; quit it and run again."; exit 1; fi
+fi
 defaults delete FocusFlowSelfTest 2>/dev/null || true; rm -f "$HOME/Library/Preferences/FocusFlowSelfTest.plist"
 set +o pipefail
 "$APP/Contents/MacOS/FocusFlow" --selftest "$WORK" | tee "$WORK/stdout.txt"

@@ -74,7 +74,8 @@ final class AppController: NSObject, NSApplicationDelegate {
             if !hide { NSApp.activate(ignoringOtherApps: false) }
         }.store(in: &cancellables)
         store.$settings.map(\.window.launchAtLogin).removeDuplicates().sink { [weak self] want in
-            guard let self else { return }
+            // The login item belongs to macOS, not to the isolated test settings: a self-test must not change it.
+            guard let self, Self.testDir == nil else { return }
             if self.lastLoginSetting == nil && want == LaunchAtLogin.isEnabled { self.lastLoginSetting = want; return }
             self.lastLoginSetting = want
             if let err = LaunchAtLogin.set(want) {
@@ -127,7 +128,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             w.minSize = NSSize(width: 760, height: 520)
             w.isReleasedWhenClosed = false
             w.center()
-            w.setFrameAutosaveName("FocusFlowSettings")
+            if Self.testDir == nil { w.setFrameAutosaveName("FocusFlowSettings") }   // saved in the real preferences
             settingsWindow = w
         }
         NSApp.activate(ignoringOtherApps: true)
