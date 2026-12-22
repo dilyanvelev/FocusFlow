@@ -83,6 +83,8 @@ public struct SoundSettings: Codable, Equatable, Sendable {
         shortBreakEndSound = c.value(.shortBreakEndSound, "softBell")
         longBreakEndSound = c.value(.longBreakEndSound, "zenBell")
         tickSound = c.value(.tickSound, "none"); ambientSound = c.value(.ambientSound, "none")
+        // White and pink noise were removed: saved settings and presets that use them get the closest sound left.
+        if ["whiteNoise", "pinkNoise"].contains(ambientSound) { ambientSound = "brownNoise" }
         ambientInBreaks = c.value(.ambientInBreaks, false)
     }
     enum K: String, CodingKey {

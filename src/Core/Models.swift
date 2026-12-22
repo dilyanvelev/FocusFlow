@@ -38,7 +38,7 @@ public enum SoundCatalog {
                                       "crystalChime", "woodenKnock", "marimba", "minimalBeep", "meditationGong", "none"]
     public static let tick = ["mechanicalClock", "kitchenTimer", "metronome", "digitalTick", "none"]
     public static let ambient = ["rain", "thunderstorm", "fireplace", "forest", "ocean", "cafe",
-                                 "whiteNoise", "brownNoise", "pinkNoise", "none"]
+                                 "brownNoise", "none"]
 
     public static func builtin(for kind: SoundKind) -> [String] {
         switch kind {

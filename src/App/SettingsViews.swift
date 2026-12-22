@@ -367,22 +367,26 @@ struct AboutView: View {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "1"
-        VStack(spacing: 12) {
-            Spacer()
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
-            Text("FocusFlow").font(.largeTitle.weight(.semibold))
-            Text(L("about.version", version, build)).foregroundStyle(.secondary)
-            Text(L("about.tagline")).multilineTextAlignment(.center).frame(maxWidth: 420)
-            Divider().frame(width: 300)
-            Button(role: .destructive) { confirmUninstall() } label: { Label(L("uninstall.button"), systemImage: "trash") }
-            Text(L("uninstall.hint")).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420)
-            VStack(alignment: .leading, spacing: 6) {
-                Label(L("about.offline"), systemImage: "wifi.slash")
-                Label(L("about.sounds"), systemImage: "waveform")
-                Label(L("about.data"), systemImage: "internaldrive")
-                Label(L("about.signing"), systemImage: "checkmark.seal")
-            }.font(.callout).foregroundStyle(.secondary).frame(maxWidth: 460, alignment: .leading)
-            Spacer()
-        }.padding(24)
+        ScrollView {
+            VStack(spacing: 12) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96)
+                Text("FocusFlow").font(.largeTitle.weight(.semibold))
+                Text(L("about.version", version, build)).foregroundStyle(.secondary)
+                Text(L("about.tagline")).multilineTextAlignment(.center).frame(maxWidth: 420)
+                Divider().frame(width: 300)
+                Button(role: .destructive) { confirmUninstall() } label: { Label(L("uninstall.button"), systemImage: "trash") }
+                Text(L("uninstall.hint")).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420)
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(L("about.offline"), systemImage: "wifi.slash")
+                    Label(L("about.sounds"), systemImage: "waveform")
+                    Label(L("about.data"), systemImage: "internaldrive")
+                    Label(L("about.signing"), systemImage: "checkmark.seal")
+                }.font(.callout).foregroundStyle(.secondary).frame(maxWidth: 460, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("about.credits.title")).font(.caption.bold())
+                    Text(L("about.credits")).font(.caption).textSelection(.enabled)
+                }.foregroundStyle(.secondary).frame(maxWidth: 460, alignment: .leading)
+            }.padding(24).frame(maxWidth: .infinity)
+        }
     }
 }

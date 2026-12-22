@@ -62,6 +62,14 @@ import Foundation
         #expect(s.endSound(for: .longBreak) == "none")
     }
 
+    @Test func removedNoisesFallBackToBrownNoise() throws {
+        for (saved, expected) in [("whiteNoise", "brownNoise"), ("pinkNoise", "brownNoise"), ("rain", "rain"), ("custom:a.mp3", "custom:a.mp3")] {
+            let s = try JSONDecoder().decode(SoundSettings.self, from: Data(#"{"ambientSound":"\#(saved)"}"#.utf8))
+            #expect(s.ambientSound == expected)
+        }
+        #expect(!SoundCatalog.ambient.contains("whiteNoise") && !SoundCatalog.ambient.contains("pinkNoise"))
+    }
+
     @Test func channelGainsAreIndependent() {
         var s = SoundSettings()
         s.notificationVolume = 0.2; s.tickVolume = 0.7; s.ambientVolume = 1; s.tickMuted = true
@@ -82,7 +90,7 @@ import Foundation
     @Test func customSoundIds() {
         #expect(SoundCatalog.customFileName(of: "custom:a b.mp3") == "a b.mp3")
         #expect(SoundCatalog.customFileName(of: "rain") == nil)
-        #expect(SoundCatalog.notification.count == 11 && SoundCatalog.ambient.count == 10 && SoundCatalog.tick.count == 5)
+        #expect(SoundCatalog.notification.count == 11 && SoundCatalog.ambient.count == 8 && SoundCatalog.tick.count == 5)
     }
 }
 

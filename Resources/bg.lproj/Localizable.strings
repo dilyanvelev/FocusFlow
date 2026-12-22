@@ -175,9 +175,7 @@
 "sound.forest" = "Горски звуци";
 "sound.ocean" = "Морски вълни";
 "sound.cafe" = "Кафене";
-"sound.whiteNoise" = "Бял шум";
 "sound.brownNoise" = "Кафяв шум";
-"sound.pinkNoise" = "Розов шум";
 
 /* Presets */
 "presets.title" = "Конфигурация";
@@ -225,7 +223,9 @@
 "about.version" = "Версия %@ (%@)";
 "about.tagline" = "Плаващ Pomodoro таймер за macOS — малък, тих и винаги подръка.";
 "about.offline" = "Работи изцяло офлайн. Няма акаунти, анализи и мрежови заявки.";
-"about.sounds" = "Всички звуци се генерират в приложението. Не се ползват външни аудио ресурси.";
+"about.sounds" = "Тиктакането, кафявият шум и повечето известия се генерират в приложението. Останалите звуци са записи; авторите са изброени по-долу.";
+"about.credits.title" = "Записи (с промени)";
+"about.credits" = "• Marimba: „Simple Marimba Notification Sound Effect“, Free Sounds Library, freesoundslibrary.com, CC BY 4.0\n• Гръмотевична буря: „july 1st 2009 at 03.40, moderate distant thunderstorm with heavy rain (part 2)“, crosbychris, freesound.org/s/83988, CC BY 4.0\n• Горски звуци: „Fall Asleep in a Forest – Birds Singing & Gentle Nature Ambience for Deep Sleep (No music)“, cozy slow life, youtu.be/tvf9cGKbYN8, CC BY\n• Морски вълни: „Relaxing Sea Ocean Waves Sounds – Tropical Beach Relaxation - NO MUSIC“, YUGEN LK, youtu.be/8znJEbvsEYM, CC BY\n• Кафене: „Cafe Ambience for Focus and Study – Background Noise, White Noise“, Winter Whale, youtu.be/RhaLJvadovc, CC BY\n• Дъжд: Filmscore, freesound.org/s/827224, CC0\n• Камина: NoOneIsReal, freesound.org/s/387128, CC0\nЛиценз CC BY 4.0: creativecommons.org/licenses/by/4.0";
 "about.data" = "Настройките и статистиката се пазят локално на този компютър.";
 "about.signing" = "Подписано локално (ad-hoc), без Apple Developer сертификат.";
 

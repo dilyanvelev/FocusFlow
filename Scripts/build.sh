@@ -19,6 +19,7 @@ cp "$BIN" "$APP/Contents/MacOS/FocusFlow"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 [ -f Resources/AppIcon.icns ] || swift Scripts/make_icon.swift
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Sounds "$APP/Contents/Resources/"
 for lp in Resources/*.lproj; do cp -R "$lp" "$APP/Contents/Resources/"; done
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 

@@ -27,8 +27,6 @@ public enum AudioSynth {
         case "kitchenTimer": return tickLoop(kitchen: true)
         case "metronome": return tickLoop(metronome: true)
         case "digitalTick": return tickLoop(digital: true)
-        case "whiteNoise": return ambient(white)
-        case "pinkNoise": return ambient(pink)
         case "brownNoise": return ambient(deepBrown, linear: true)
         case "rain": return ambient(rain)
         case "thunderstorm": return ambient(thunder)
@@ -204,9 +202,6 @@ public enum AudioSynth {
         return Output(samples: DSP.makeLoop(raw, length: length, fade: fade), isLoop: true)
     }
 
-    private static func white(_ n: Int, _ rng: inout SplitMix) -> [Float] {
-        (0..<n).map { _ in rng.bipolar() }
-    }
     private static func pink(_ n: Int, _ rng: inout SplitMix) -> [Float] {
         var b0: Float = 0, b1: Float = 0, b2: Float = 0, b3: Float = 0, b4: Float = 0, b5: Float = 0, b6: Float = 0
         return (0..<n).map { _ in

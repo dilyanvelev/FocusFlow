@@ -12,7 +12,7 @@ dynamic = [f"size.{x}" for x in ("mini", "compact", "full")] + \
     [f"mode.{m}" for m in ("focus", "shortBreak", "longBreak")] + [f"theme.{m}" for m in ("system", "light", "dark")] + \
     [f"sound.{s}" for s in ("none classicBell digitalAlarm softBell zenBell tibetanBowl crystalChime woodenKnock marimba minimalBeep "
      "meditationGong mechanicalClock kitchenTimer metronome digitalTick rain thunderstorm fireplace forest ocean cafe "
-     "whiteNoise brownNoise pinkNoise").split()]
+     "brownNoise").split()]
 bad = False
 for table in glob.glob("Resources/*.lproj/Localizable.strings"):
     keys = set(re.findall(r'^"([^"]+)"\s*=', open(table).read(), re.M))

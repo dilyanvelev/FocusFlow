@@ -265,7 +265,7 @@ final class AudioService: ObservableObject {
         }
     }
 
-    // MARK: Synthesis cache
+    // MARK: Built-in sounds (recording or synthesis) and their cache
 
     private func warmUp(_ ids: [String]) {
         for id in ids where id != SoundCatalog.none && SoundCatalog.customFileName(of: id) == nil && bufferCache[id] == nil {
@@ -273,20 +273,30 @@ final class AudioService: ObservableObject {
         }
     }
 
+    /// Samples of the bundled recording `Sounds/<id>.m4a` (mono, 44.1 kHz), or nil if this sound has none.
+    nonisolated static func recording(_ id: String) -> [Float]? {
+        guard let url = Bundle.main.url(forResource: id, withExtension: "m4a", subdirectory: "Sounds"),
+              let file = try? AVAudioFile(forReading: url), file.length > 0,
+              file.processingFormat.channelCount == 1, file.processingFormat.sampleRate == 44100,
+              let buf = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buf)) != nil, buf.frameLength > 0, let data = buf.floatChannelData else { return nil }
+        return Array(UnsafeBufferPointer(start: data[0], count: Int(buf.frameLength)))
+    }
+
     private func buffer(for id: String, completion: @escaping (AVAudioPCMBuffer?) -> Void) {
         if let cached = bufferCache[id] { completion(cached); return }
         Task.detached(priority: .userInitiated) {
-            let out = AudioSynth.render(id)
+            let samples = Self.recording(id) ?? AudioSynth.render(id)?.samples
             await MainActor.run { [weak self] in
                 guard let self else { return }
-                guard let out else { completion(nil); return }
-                let n = AVAudioFrameCount(out.samples.count)
+                guard let samples else { completion(nil); return }
+                let n = AVAudioFrameCount(samples.count)
                 guard let buf = AVAudioPCMBuffer(pcmFormat: self.monoFormat, frameCapacity: n) else { completion(nil); return }
                 buf.frameLength = n
-                out.samples.withUnsafeBufferPointer { src in
+                samples.withUnsafeBufferPointer { src in
                     buf.floatChannelData![0].update(from: src.baseAddress!, count: Int(n))
                 }
-                if out.isLoop && out.samples.count > 44100 * 10 {
+                if SoundCatalog.ambient.contains(id) && samples.count > 44100 * 10 {
                     // Long ambient loops are several MB each: keep only the newest one in memory.
                     for k in self.bufferCache.keys where SoundCatalog.ambient.contains(k) && k != id { self.bufferCache[k] = nil }
                 }
