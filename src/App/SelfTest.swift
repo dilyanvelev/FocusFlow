@@ -144,6 +144,25 @@ final class SelfTest {
         p.setFrameOrigin(NSPoint(x: vf.minX + 9, y: vf.midY - 80)); await wait(0.9)
         check("snap can be disabled", abs(p.frame.minX - (vf.minX + 9)) < 0.5)
         s.settings.window.snapToEdges = true
+        // Changing the size and going back must not move the widget, wherever it was put.
+        s.settings.window.locked = true
+        s.settings.appearance.size = .mini; await wait(0.6)
+        let full = screen.frame
+        for (place, origin) in [("bottom right", NSPoint(x: vf.maxX - 151, y: vf.minY + 6)), ("bottom left", NSPoint(x: vf.minX + 6, y: vf.minY + 6)),
+                                ("top right", NSPoint(x: vf.maxX - 151, y: vf.maxY - 50)), ("top left", NSPoint(x: vf.minX + 6, y: vf.maxY - 50)),
+                                ("just right of the middle", NSPoint(x: vf.midX - 60, y: vf.midY - 30)),
+                                ("screen corner beside the Dock", NSPoint(x: full.maxX - 145, y: full.minY))] {
+            p.setFrameOrigin(origin); await wait(0.9)
+            let start = p.frame
+            var inside = true
+            for size in [WidgetSize.compact, .mini, .compact, .full, .compact, .mini] {
+                s.settings.appearance.size = size; await wait(0.5)
+                if size != .mini { inside = inside && vf.contains(p.frame) }
+            }
+            check("mini returns to its place after other sizes: \(place)", p.frame == start && inside, "\(start.origin) -> \(p.frame.origin), inside=\(inside)")
+        }
+        s.settings.window.locked = false
+        s.settings.appearance.size = .compact; await wait(0.6)
         let target = NSPoint(x: vf.midX - 100, y: vf.midY + 100)
         p.setFrameOrigin(target); await wait(0.9)
         s.saveNow()

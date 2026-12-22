@@ -171,17 +171,29 @@ final class WindowService: NSObject {
         savePosition()
     }
 
-    /// Resizes keeping the top edge fixed. On the right half of a screen, growth goes to the left.
+    /// `home`: where the widget was put before its size changed, and which of its corners stays in place.
+    /// `last`: the frame after the latest size change; if the panel is elsewhere now, it was moved since.
+    private struct Anchor { let home: NSRect; let right: Bool; let top: Bool; var last: NSRect }
+    private var anchor: Anchor?
+
+    /// Resizes from the corner nearest to the screen's own corner, so the widget grows towards the middle.
+    /// The corner is remembered until the widget is moved: going back to a size restores its exact position.
     private func resize(to size: WidgetSize, animated: Bool) {
         let cur = panel.frame
         let w = CGFloat(size.points.width), h = CGFloat(size.points.height)
-        let screen = panel.screen ?? NSScreen.main
-        let rightHalf = screen.map { cur.midX > $0.visibleFrame.midX } ?? false
-        let x = rightHalf && size == .mini ? cur.maxX - w : cur.minX
-        var f = NSRect(x: x, y: cur.maxY - h, width: w, height: h)
-        f = clamp(f)
+        var a: Anchor
+        if let known = anchor, known.last == cur { a = known } else {
+            let vf = screenFor(cur)?.visibleFrame ?? cur
+            let right = cur.midX > vf.midX, top = cur.midY >= vf.midY
+            a = Anchor(home: cur, right: right, top: top, last: cur)
+        }
+        // The original size goes back untouched, even over the Dock area that `clamp` avoids.
+        let f = a.home.size == NSSize(width: w, height: h) ? a.home
+            : clamp(NSRect(x: a.right ? a.home.maxX - w : a.home.minX, y: a.top ? a.home.maxY - h : a.home.minY, width: w, height: h))
         programmatic = true
         panel.setFrame(f, display: true, animate: animated)
+        a.last = panel.frame
+        anchor = a
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             self?.programmatic = false
             self?.panel.invalidateShadow()
