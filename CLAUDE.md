@@ -26,7 +26,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 
 - The app is installed and in daily use on this Mac. Its data is `~/Library/Preferences/com.focusflow.app.plist` and `~/Library/Application Support/FocusFlow/`. Never delete or edit it.
 - **Never run the binary with `--uninstall`, or `Scripts/uninstall.sh`**: both remove the app and its real data without asking. Running the built app normally also uses the real settings; `--selftest <dir>` is isolated.
-- `selftest.sh` quits any running FocusFlow (`pkill -x`), opens windows and plays sounds. The check that the system volume is unchanged fails if someone changes the volume during the run; run it again.
+- `selftest.sh` quits a running FocusFlow (this ends the current session; its time is recorded) and does not start it again: if it is running, ask first. It opens windows, plays sounds and sends real ⌥⌘ key presses to the system, so nobody should type during the run. The check that the system volume is unchanged fails if someone changes the volume during the run; run it again.
 - `package.sh` detaches `/Volumes/FocusFlow` and styles the DMG window through Finder. `styled: no` at the end means Automation permission is missing and the layout is plain.
 - Test runs may leave `FocusFlowTests-*.plist` and `FocusFlowSelfTest.plist` in `~/Library/Preferences`. Those can be removed.
 
@@ -80,7 +80,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 
 ## Open work (22-12-2026; update when it changes)
 
-- **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md` on the local branch `docs/sounds-table`. The recordings have not been supplied and no loading code exists yet. Plan: files in `Resources/Sounds/`, with the generated sound as fallback.
+- **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md` on the local branch `docs/sounds-table`. The recordings have not been supplied and no loading code exists yet. Plan: files in `Resources/Sounds/`, with the generated sound as fallback. `build.sh` must be changed to copy that folder, otherwise the fallback hides that the files are missing.
 - **Never checked live:** a real full-screen app, real Mac sleep, notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks.
 - `docs/screenshots/widget-mini-dark.png` is outdated: it still shows the removed progress line.
 - **Not started:** English translation (`Resources/en.lproj`), notarization.
