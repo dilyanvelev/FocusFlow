@@ -128,7 +128,7 @@
 "hotkeys.duplicate" = "This shortcut is already used for another action.";
 "hotkeys.note" = "At least one of the modifiers ⌘, ⌥ or ⌃ is required. A shortcut that is turned off is not registered.";
 "hotkeys.mediaKey" = "Play/Pause key controls the timer";
-"hotkeys.mediaKey.hint" = "The key on the keyboard or headphones starts and pauses the timer. macOS gives it to the app that played last: if you then play music or a video, the key controls that until you start the timer again.";
+"hotkeys.mediaKey.hint" = "The key on the keyboard or headphones starts and pauses the timer. If the active app is playing a clip or music, the key controls that. If the clip plays in the background and a session is in progress, the key controls the timer.";
 
 /* Sounds */
 "mixer.title" = "Mixer";

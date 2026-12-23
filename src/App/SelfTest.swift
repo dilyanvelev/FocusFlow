@@ -453,6 +453,9 @@ final class SelfTest {
         let m = c.mediaKeys, s = c.store, vm = c.vm!
         vm.reset()
         check("media key is off by default", !m.isActive)
+        let realFront = m.frontApp, realPlaying = m.playingApps
+        var front = "test.editor", playing: Set<String> = []
+        m.frontApp = { front }; m.playingApps = { playing }   // independent of what the user has open
         s.settings.mediaKeyControlsTimer = true; await wait(0.5)
         check("media key turns on with the setting", m.isActive)
         _ = m.handler?(.pause); check("media pause does not start an idle timer", vm.snapshot.status == .idle)
@@ -476,8 +479,16 @@ final class SelfTest {
         } else {
             skip("Play/Pause key with real key events", "this test host may not post keystrokes (no Accessibility permission)")
         }
+        vm.reset(); vm.startPause()
+        playing = ["test.browser.helper"]; m.refresh()
+        check("a clip in the background leaves the key to the running timer", m.ownsKey)
+        front = "test.browser"; m.refresh()
+        check("a clip in the active app gets the key", !m.ownsKey)
+        front = "test.editor"; m.refresh()
+        check("switching away returns the key to the timer", m.ownsKey)
         s.settings.mediaKeyControlsTimer = false; await wait(0.1)
-        check("media key turns off with the setting", !m.isActive)
+        check("media key turns off with the setting", !m.isActive && !m.ownsKey)
+        m.frontApp = realFront; m.playingApps = realPlaying
         vm.reset()
     }
 
