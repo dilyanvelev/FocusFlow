@@ -253,6 +253,10 @@ struct HotkeySettingsView: View {
                 }
             }
             Section {
+                Toggle(L("hotkeys.mediaKey"), isOn: $store.settings.mediaKeyControlsTimer)
+                Text(L("hotkeys.mediaKey.hint")).font(.caption).foregroundStyle(.secondary)
+            }
+            Section {
                 Button(L("hotkeys.resetAll")) { store.settings.hotkeys = HotkeyBinding.defaults() }
                 Text(L("hotkeys.note")).font(.caption).foregroundStyle(.secondary)
             }

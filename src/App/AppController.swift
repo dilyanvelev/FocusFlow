@@ -17,6 +17,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     let library = CustomSoundLibrary(directory: AppController.testDir?.appendingPathComponent("Sounds"))
     let actions = AppActions()
     let hotkeys = HotkeyService()
+    let mediaKeys = MediaKeyService()
     let notifier = NotificationService()
     private(set) var audio: AudioService!
     private(set) var stats: StatsStore!
@@ -50,6 +51,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
         wireSettings()
         wireHotkeys()
+        wireMediaKeys()
         wireSystemEvents()
         window.show()
         InstallHelper.offerInstallIfNeeded()
@@ -103,6 +105,18 @@ final class AppController: NSObject, NSApplicationDelegate {
             }
         }
         store.$settings.map(\.hotkeys).removeDuplicates().sink { [weak self] in self?.hotkeys.update($0) }.store(in: &cancellables)
+    }
+
+    private func wireMediaKeys() {
+        mediaKeys.handler = { [weak self] command in
+            // Behind the lock screen a focus session waits for the return (smart pause).
+            guard let self, !Self.isScreenLocked else { return false }
+            let running = self.vm.snapshot.isRunning
+            if command == .toggle || (command == .play) != running { self.vm.startPause() }
+            return true
+        }
+        store.$settings.map(\.mediaKeyControlsTimer).removeDuplicates().combineLatest(vm.$snapshot)
+            .sink { [weak self] in self?.mediaKeys.update(enabled: $0, snapshot: $1) }.store(in: &cancellables)
     }
 
     private func wireSystemEvents() {
@@ -161,6 +175,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         vm.shutdown()
         hotkeys.unregisterAll()
+        mediaKeys.stop()
         audio.shutdown()
         store.saveNow()
     }

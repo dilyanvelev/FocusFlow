@@ -247,6 +247,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var appearance = AppearanceSettings()
     public var window = WindowSettings()
     public var hotkeys = HotkeyBinding.defaults()
+    /// The Play/Pause media key starts and pauses the timer. Off by default: it takes the key from music players.
+    public var mediaKeyControlsTimer = false
     public var customPresets: [Preset] = []
     public var activePresetID: UUID? = Preset.builtins[0].id
     public var dailyGoalMinutes = 120
@@ -286,6 +288,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         var map = HotkeyBinding.defaults()
         for (k, v) in stored { if let a = HotkeyAction(rawValue: k) { map[a] = v } }
         hotkeys = map
+        mediaKeyControlsTimer = c.value(.mediaKeyControlsTimer, false)
         customPresets = c.value(.customPresets, [])
         activePresetID = (try? c.decodeIfPresent(UUID.self, forKey: .activePresetID)) ?? nil
         dailyGoalMinutes = min(1440, max(1, c.value(.dailyGoalMinutes, 120)))
@@ -293,7 +296,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         currentTask = AppSettings.normalizeTask(c.value(.currentTask, ""))
         recentTasks = Array(c.value(.recentTasks, [String]()).map(AppSettings.normalizeTask).filter { !$0.isEmpty }.prefix(AppSettings.maxRecentTasks))
     }
-    enum K: String, CodingKey { case timer, sounds, appearance, window, hotkeys, customPresets, activePresetID, dailyGoalMinutes, language, currentTask, recentTasks }
+    enum K: String, CodingKey { case timer, sounds, appearance, window, hotkeys, mediaKeyControlsTimer, customPresets, activePresetID, dailyGoalMinutes, language, currentTask, recentTasks }
     public func encode(to e: Encoder) throws {
         var c = e.container(keyedBy: K.self)
         try c.encode(timer, forKey: .timer); try c.encode(sounds, forKey: .sounds)
@@ -301,6 +304,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         var raw: [String: HotkeyBinding] = [:]
         for (a, b) in hotkeys { raw[a.rawValue] = b }
         try c.encode(raw, forKey: .hotkeys)
+        try c.encode(mediaKeyControlsTimer, forKey: .mediaKeyControlsTimer)
         try c.encode(customPresets, forKey: .customPresets)
         try c.encodeIfPresent(activePresetID, forKey: .activePresetID)
         try c.encode(dailyGoalMinutes, forKey: .dailyGoalMinutes); try c.encode(language, forKey: .language)

@@ -45,6 +45,7 @@ final class SelfTest {
         await timerChecks()
         await audioChecks()
         await hotkeyChecks()
+        await mediaKeyChecks()
         await tailFadeChecks()
         await sessionFeatureChecks()
         await uninstallChecks()
@@ -443,6 +444,41 @@ final class SelfTest {
         h.handler?(.skip); check("hotkey handler wiring: skip", vm.snapshot.mode == .shortBreak)
         h.handler?(.reset); check("hotkey handler wiring: reset", vm.snapshot.status == .idle || vm.snapshot.status == .running)
         vm.reset(); vm.setMode(.focus)
+    }
+
+    // MARK: Play/Pause media key
+
+    private func mediaKeyChecks() async {
+        print("— media key")
+        let m = c.mediaKeys, s = c.store, vm = c.vm!
+        vm.reset()
+        check("media key is off by default", !m.isActive)
+        s.settings.mediaKeyControlsTimer = true; await wait(0.5)
+        check("media key turns on with the setting", m.isActive)
+        _ = m.handler?(.pause); check("media pause does not start an idle timer", vm.snapshot.status == .idle)
+        _ = m.handler?(.play); check("media play starts the timer", vm.snapshot.status == .running)
+        _ = m.handler?(.play); check("media play keeps a running timer", vm.snapshot.status == .running)
+        _ = m.handler?(.pause); check("media pause pauses the timer", vm.snapshot.status == .paused)
+        vm.reset(); await wait(0.5)
+
+        func pressPlayPause() {
+            for state in [0xA, 0xB] {   // key down, key up; 16 = NX_KEYTYPE_PLAY
+                NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: .init(rawValue: UInt(state << 8)),
+                                   timestamp: 0, windowNumber: 0, context: nil, subtype: 8,
+                                   data1: 16 << 16 | state << 8, data2: -1)?.cgEvent?.post(tap: .cghidEventTap)
+            }
+        }
+        if CGPreflightPostEventAccess() {
+            pressPlayPause()
+            check("Play/Pause key starts the timer (real key event)", await waitUntil(2) { vm.snapshot.status == .running })
+            await wait(0.5); pressPlayPause()
+            check("Play/Pause key pauses the timer (real key event)", await waitUntil(2) { vm.snapshot.status == .paused })
+        } else {
+            skip("Play/Pause key with real key events", "this test host may not post keystrokes (no Accessibility permission)")
+        }
+        s.settings.mediaKeyControlsTimer = false; await wait(0.1)
+        check("media key turns off with the setting", !m.isActive)
+        vm.reset()
     }
 
     // MARK: Persistence

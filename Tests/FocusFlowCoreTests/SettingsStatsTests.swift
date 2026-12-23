@@ -15,6 +15,7 @@ import Foundation
         s.sounds.tickMuted = true
         s.appearance.opacity = 0.5
         s.hotkeys[.skip] = HotkeyBinding(keyCode: 7, modifiers: 256, label: "⌘X", enabled: false)
+        s.mediaKeyControlsTimer = true
         s.customPresets = [Preset(name: "Mine", durations: TimerDurations(focus: 33))]
         let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
         #expect(back == s)
@@ -26,6 +27,7 @@ import Foundation
         #expect(s.timer.durations.focus == 30 && s.timer.durations.shortBreak == 5)
         #expect(s.sounds.tickSound == "metronome" && s.sounds.masterVolume == 0.8)
         #expect(s.hotkeys.count == HotkeyAction.allCases.count)
+        #expect(!s.mediaKeyControlsTimer)
     }
 
     @Test func settingsPersistInUserDefaults() {
