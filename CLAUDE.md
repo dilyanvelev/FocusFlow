@@ -56,6 +56,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - The widget panel is non-activating and never key, so a text field in it gets no input. Ask in a dialog, as `AppController.askForTask()` does.
 - `NSGlassEffectView` needs macOS 26: guard with `LiquidGlass.isAvailable`. Self-test screenshots show neither glass nor blur. The glass view turns off `translatesAutoresizingMaskIntoConstraints` on its content; restore it when moving the content back.
 - Finder draws DMG icon labels in black even in dark mode, so the DMG background stays light (`Scripts/make_dmg_background.swift`).
+- Core Audio announces changes of `kAudioProcessPropertyIsRunning` only; `IsRunningOutput` has the right value but sends no notification.
 
 ## Product decisions (do not undo without asking)
 
@@ -69,6 +70,7 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - The brown noise was tuned by ear to a reference and approved; leave `deepBrown` as it is.
 - The DMG has no text file, only the app and the Applications shortcut.
 - Liquid Glass is optional and off by default.
+- Play/Pause key (off by default): a clip playing in the active app has priority, then a session in progress, then anything that plays. `MediaKeyRouter` holds the rule.
 - A first start follows the system language (`AppSettings.initialLanguage`); saved settings keep theirs. The self-test runs in Bulgarian and switches to English for its own checks and `shots/en`.
 
 ## Git and releases
@@ -83,8 +85,8 @@ A code change is done when unit tests, build and self-test pass. Read the result
 - The repository is public: no secrets or personal data in files or commits.
 - License: PolyForm Noncommercial 1.0.0. Bundled assets must allow redistribution inside the app.
 
-## Open work (22-12-2026; update when it changes)
+## Open work (23-12-2026; update when it changes)
 
 - **Real recordings instead of generated sounds.** The list of needed files and the licence rules are in `docs/SOUNDS.md`. Done: Marimba and all six nature/cafe ambients; brown noise stays generated. The other recordings have not been supplied.
-- **Never checked live:** a real full-screen app, real Mac sleep and screen lock (smart pause and its dialog), notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks.
+- **Never checked live:** a real full-screen app, real Mac sleep and screen lock (smart pause and its dialog), notifications, launch at login, the uninstall button, the first-run/update dialog, how Liquid Glass looks, the Play/Pause key with headphones.
 - **Not started:** notarization, English text in the DMG window.

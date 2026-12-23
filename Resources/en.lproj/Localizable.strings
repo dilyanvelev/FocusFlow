@@ -301,7 +301,7 @@
 "welcome.installed.title" = "FocusFlow was installed successfully";
 "welcome.updated.title" = "FocusFlow was updated to version %@";
 "welcome.message" = "The app runs as a floating widget and as the ⏱ icon in the menu bar at the top right. Start/Pause: ⌥⌘P. Open the settings with ⚙ in the widget. To uninstall: Settings → About.";
-"welcome.whatsnew" = "New in 1.4: the app is now available in English. Change the language in Settings → General.";
+"welcome.whatsnew" = "New in 1.4: the app is now available in English. Change the language in Settings → General. The Play/Pause key can control the timer: turn it on in Settings → Keyboard shortcuts.";
 "welcome.ok" = "Continue";
 "welcome.login" = "Launch at login";
 
